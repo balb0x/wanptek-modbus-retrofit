@@ -1,0 +1,13 @@
+title: Wanptek Modbus Retrofit
+description: Unlocking the hidden serial port of a bench power supply, then adding a custom Wi-Fi board and an MCP server for Claude Code.
+lang: en
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+  syntax_highlighter: rouge
+  toc_levels: 2..3
+plugins:
+  - jekyll-github-metadata
+exclude:
+  - README.md

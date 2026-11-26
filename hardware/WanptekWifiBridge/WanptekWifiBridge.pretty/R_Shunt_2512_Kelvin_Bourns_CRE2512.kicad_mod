@@ -1,0 +1,141 @@
+(footprint "R_Shunt_2512_Kelvin_Bourns_CRE2512"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Shunt 2512 Bourns CRE2512 (1-4 mOhm) con tomas Kelvin en la esquina interior de los pads; pads 3,1x4,0 a +-2,2 mm (datasheet CRE2512 rev. 06/25). https://www.bourns.com/docs/product-datasheets/cre.pdf")
+	(tags "shunt current sense kelvin 2512 CRE2512")
+	(property "Reference" "REF**"
+		(at 0 -3.2 0)
+		(layer "F.SilkS")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "R_Shunt_2512_Kelvin_Bourns_CRE2512"
+		(at 0 3.9 0)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(pad "1" smd rect
+		(at -2.2 0)
+		(size 3.1 4)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+	)
+	(pad "4" smd rect
+		(at 2.2 0)
+		(size 3.1 4)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+	)
+	(pad "2" smd rect
+		(at -0.9 2.65)
+		(size 0.5 0.5)
+		(layers "F.Cu")
+	)
+	(pad "3" smd rect
+		(at 0.9 2.65)
+		(size 0.5 0.5)
+		(layers "F.Cu")
+	)
+	(fp_rect
+		(start -1.15 1.9)
+		(end -0.65 2.65)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.Cu")
+	)
+	(fp_rect
+		(start 0.65 1.9)
+		(end 1.15 2.65)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.Cu")
+	)
+	(net_tie_pad_groups "1, 2" "3, 4")
+	(fp_rect
+		(start -3.2 -1.6)
+		(end 3.2 1.6)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+	)
+	(fp_rect
+		(start -3.2 -1.6)
+		(end -1.2 1.6)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+	)
+	(fp_rect
+		(start 1.2 -1.6)
+		(end 3.2 1.6)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -0.45 -2.15)
+		(end 0.45 -2.15)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_rect
+		(start -4 -2.25)
+		(end 4 2.95)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(model "${KIPRJMOD}/3d/R_Shunt_2512.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

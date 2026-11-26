@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# KiCad: automatic backups, locks, local UI state, caches
+*-backups/
+*.lck
+~*.lck
+*.kicad_prl
+fp-info-cache
+hardware/tools/_tmp*
+hardware/tools/*.rpt
+# JLCPCB plugin output (regenerated when ordering)
+**/jlcpcb/
+# manual snapshots made before the project used git
+**/_respaldo_*/
+
+# Manufacturer firmware: NEVER publish (copyrighted, and it holds the unit's calibration).
+# The patch is built locally from your own dump: see firmware/patch/build_image.py
+*.bin
+*.ihx
+firmware/dumps/
+firmware/analysis/firmware.asm
+# assembler build outputs
+firmware/patch/*.lst
+firmware/patch/*.map
+firmware/patch/*.rel
+firmware/patch/*.sym
+
+# Original phone photos (EXIF with GPS): publish only stripped copies in docs/assets/img
+IMG_*.jp*g
+IMG_*.heic
+
+# Third-party repositories and local working notes
+NuMicro-8051-prog/
+/*/
+!/docs/
+!/firmware/
+!/hardware/
+!/tools/
+CLAUDE.md

@@ -1,0 +1,56 @@
+diff --git a/nuvo51icp/arduino.cpp b/nuvo51icp/arduino.cpp
+index acd1097..6c4eda7 100644
+--- a/nuvo51icp/arduino.cpp
++++ b/nuvo51icp/arduino.cpp
+@@ -3,7 +3,13 @@
+ #include "n51_pgm.h"
+ /* Lolin(WeMOS) D1 mini */
+ /* 80MHz: 1 cycle = 12.5ns */
+-#ifndef ARDUINO_AVR_MEGA2560
++#if defined(ARDUINO_ARCH_ESP32)
++/* ESP32-WROOM-32: GPIO6-11 son de la flash SPI y GPIO12 es pin de arranque
++   (con el pull-up de la línea CLK impediría arrancar) -> usar pines libres */
++#define DAT   25
++#define CLK   26
++#define RST   27
++#elif !defined(ARDUINO_AVR_MEGA2560)
+ #define DAT   11
+ #define CLK   12
+ #define RST   13
+diff --git a/nuvo51icp/nuvo51icp.ino b/nuvo51icp/nuvo51icp.ino
+index 3ff8365..64da51c 100644
+--- a/nuvo51icp/nuvo51icp.ino
++++ b/nuvo51icp/nuvo51icp.ino
+@@ -36,6 +36,9 @@
+ #define USING_32BIT_PACKNO 1
+ #endif
+ 
++#if defined(ARDUINO_ARCH_ESP32) && !defined(LED_BUILTIN)
++#define LED_BUILTIN 2  // LED azul de la mayoría de placas ESP32 DevKit
++#endif
+ #ifndef BUILTIN_LED
+ #define BUILTIN_LED LED_BUILTIN
+ #endif
+diff --git a/nuvoprogpy/config.py b/nuvoprogpy/config.py
+index 2ef7bf7..1f882eb 100644
+--- a/nuvoprogpy/config.py
++++ b/nuvoprogpy/config.py
+@@ -1,4 +1,4 @@
+-from curses import flash
++# from curses import flash  # sin uso; curses no existe en Windows
+ import json
+ import struct
+ import ctypes
+diff --git a/nuvoprogpy/nuvoispy/nuvoispy.py b/nuvoprogpy/nuvoispy/nuvoispy.py
+index 83f5f3f..97ec0fe 100644
+--- a/nuvoprogpy/nuvoispy/nuvoispy.py
++++ b/nuvoprogpy/nuvoispy/nuvoispy.py
+@@ -36,7 +36,7 @@ import serial
+ import time
+ import math
+ 
+-from zmq import device
++# from zmq import device  # sin uso; evita depender de pyzmq
+ 
+ try:
+     from ..nuvoprog import NuvoProg

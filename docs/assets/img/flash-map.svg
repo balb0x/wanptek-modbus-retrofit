@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="system-ui,sans-serif" font-size="14">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="20" y="28" font-weight="600" fill="#111827">MS51FB9AE — 16 KB APROM as dumped</text>
+  <!-- scale: 16384 bytes -> 340 px (y 50..390) -->
+  <text x="112" y="58" text-anchor="end" font-family="ui-monospace,monospace" font-size="12" fill="#374151">0x0000</text>
+  <text x="112" y="227" text-anchor="end" font-family="ui-monospace,monospace" font-size="12" fill="#374151">0x20A0</text>
+  <text x="112" y="349" text-anchor="end" font-family="ui-monospace,monospace" font-size="12" fill="#374151">0x3800</text>
+  <text x="112" y="370" text-anchor="end" font-family="ui-monospace,monospace" font-size="12" fill="#374151">0x3C00</text>
+  <text x="112" y="392" text-anchor="end" font-family="ui-monospace,monospace" font-size="12" fill="#374151">0x3FFF</text>
+  <rect x="120" y="50" width="200" height="1" fill="#6b7280"/>
+  <rect x="120" y="50" width="200" height="4" fill="#9ca3af"/>
+  <rect x="120" y="54" width="200" height="169" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="220" y="140" text-anchor="middle" fill="#1e3a8a">original code</text>
+  <text x="220" y="158" text-anchor="middle" fill="#1e3a8a" font-size="12">Keil C51, ~8.2 KB</text>
+  <rect x="120" y="223" width="200" height="122" fill="#f3f4f6" stroke="#9ca3af" stroke-dasharray="4 3"/>
+  <rect x="120" y="225" width="200" height="20" fill="#bbf7d0" stroke="#16a34a"/>
+  <text x="220" y="240" text-anchor="middle" fill="#14532d" font-size="12">Modbus patch @0x2100 (~930 B)</text>
+  <text x="220" y="292" text-anchor="middle" fill="#4b5563">free (0xFF)</text>
+  <text x="220" y="310" text-anchor="middle" fill="#4b5563" font-size="12">~6 KB</text>
+  <rect x="120" y="345" width="200" height="21" fill="#fde68a" stroke="#d97706"/>
+  <text x="220" y="360" text-anchor="middle" fill="#78350f" font-size="12">calibration pages (IAP)</text>
+  <rect x="120" y="366" width="200" height="24" fill="#fed7aa" stroke="#ea580c"/>
+  <text x="220" y="382" text-anchor="middle" fill="#7c2d12" font-size="12">boot counter / log</text>
+
+  <!-- hooks -->
+  <g font-size="13">
+    <text x="360" y="70" font-weight="600" fill="#111827">Four 3-byte hooks into the original code</text>
+    <g font-family="ui-monospace,monospace" font-size="12" fill="#111827">
+      <text x="360" y="100">0x002B  LJMP 0x03C3   →  LJMP isr_patch</text>
+      <text x="360" y="122">0x002E  LCALL 0x2012  →  LCALL init_patch</text>
+      <text x="360" y="144">0x0109  LJMP 0x0034   →  LJMP main_patch</text>
+      <text x="360" y="166">0x0500  JNB P0.2,..   →  LJMP 0x0580</text>
+    </g>
+    <text x="360" y="200" fill="#374151">Timer2 vector: poll UART1 every 200 µs, then</text>
+    <text x="360" y="218" fill="#374151">fall through to the untouched original ISR.</text>
+    <text x="360" y="244" fill="#374151">Init: run the original init, then set up UART1</text>
+    <text x="360" y="262" fill="#374151">+ Timer3 from the baud index chosen in the menu.</text>
+    <text x="360" y="288" fill="#374151">Main loop: parse a complete frame, apply setpoints</text>
+    <text x="360" y="306" fill="#374151">through the firmware's own clamp/PWM routines.</text>
+    <text x="360" y="332" fill="#374151">Factory-calibration decoder on P0.2 disabled,</text>
+    <text x="360" y="350" fill="#374151">since that pin is now the UART RX line.</text>
+  </g>
+  <path d="M322 236 L352 236" stroke="#16a34a" stroke-width="2"/>
+  <path d="M322 52 L352 95" stroke="#6b7280"/>
+</svg>

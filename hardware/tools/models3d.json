@@ -1,0 +1,100 @@
+{
+  "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12": {
+    "model": "${KIPRJMOD}/3d/USB-C_SMD-TYPE-C-31-M-12_1.step",
+    "offset": [
+      0.0,
+      1.575,
+      0.0
+    ],
+    "rotate": [
+      0.0,
+      0.0,
+      180.0
+    ],
+    "refs": [
+      "J2"
+    ]
+  },
+  "Converter_DCDC:Converter_DCDC_muRata_MEJ1SxxxxSC_THT": {
+    "model": "${KIPRJMOD}/3d/PWRM-TH_MEJ1D0512SC.step",
+    "offset": [
+      7.62,
+      -0.0,
+      0.0
+    ],
+    "rotate": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "refs": [
+      "PS1"
+    ]
+  },
+  "Fuse:Fuse_1812_4532Metric": {
+    "model": "${KIPRJMOD}/3d/F1812_L4.5-W3.2-H1.0.step",
+    "offset": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "rotate": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "refs": [
+      "F1"
+    ]
+  },
+  "Package_SON:Infineon_PG-TDSON-8_6.15x5.15mm": {
+    "model": "${KIPRJMOD}/3d/POWERVDFN-8_L5.8-W4.9-H1.0-P1.27.step",
+    "offset": [
+      -1.045,
+      -0.0,
+      0.0
+    ],
+    "rotate": [
+      0.0,
+      0.0,
+      180.0
+    ],
+    "refs": [
+      "Q1",
+      "Q2"
+    ]
+  },
+  "RF_Module:ESP32-S3-WROOM-1U": {
+    "model": "${KIPRJMOD}/3d/WIRELM-SMD_ESP32-S3-WROOM-1U.step",
+    "offset": [
+      -0.0007,
+      -0.4749,
+      0.0
+    ],
+    "rotate": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "refs": [
+      "U2"
+    ]
+  },
+  "WanptekWifiBridge:Faston_6.3mm_Xucheng_EST026": {
+    "model": "${KIPRJMOD}/3d/CONN-TH_L6.3-W0.8-EST026.step",
+    "offset": [
+      0.0,
+      -0.0,
+      0.0
+    ],
+    "rotate": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "refs": [
+      "J5",
+      "J6"
+    ]
+  }
+}

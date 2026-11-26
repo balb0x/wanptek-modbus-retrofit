@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "WanptekWifiBridge")(type "KiCad")(uri "${KIPRJMOD}/WanptekWifiBridge.kicad_sym")(options "")(descr "Simbolos propios: INA301, UCC5304, MEJ1S1212SC (pinout verificado con datasheet)"))
+)

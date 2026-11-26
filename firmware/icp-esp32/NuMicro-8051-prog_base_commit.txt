@@ -1,0 +1,2 @@
+1093ddfbe65173dd93edfd1894c1e2aeb3c2bcc0
+https://github.com/nikitalita/NuMicro-8051-prog.git
