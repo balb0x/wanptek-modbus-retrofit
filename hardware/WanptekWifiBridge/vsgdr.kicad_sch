@@ -5,13 +5,13 @@
 	(uuid "19b0db7c-2147-5ff0-9ef5-a0ecedb2384f")
 	(paper "A4")
 	(title_block
-		(title "Hoja 5 - Conector VSGDR (MS51)")
+		(title "Sheet 5 - VSGDR header (MS51)")
 		(date "2026-11-13")
 		(rev "0.1")
-		(company "Pasarela Wi-Fi APS3010")
-		(comment 1 "Enlace con la placa del display: UART1 del MS51 (Modbus) + ICP (S, D, R)")
-		(comment 2 "1 kOhm en serie en todas las líneas: limita la corriente si un lado está sin alimentar")
-		(comment 3 "Pin V (3,3 V del MS51) SIN USAR: el ESP32 se alimenta de su propio buck")
+		(company "APS3010 Wi-Fi bridge")
+		(comment 1 "Link to the display board: MS51 UART1 (Modbus) + ICP (S, D, R)")
+		(comment 2 "1 kOhm in series on every line: limits the current if one side is unpowered")
+		(comment 3 "Pin V (the MS51's 3.3 V) NOT USED: the ESP32 runs from its own buck")
 	)
 	(lib_symbols
 		(symbol "Connector:Conn_01x05_Pin"
@@ -784,7 +784,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "CONECTOR VSGDR (placa del display, MS51FB9AE)"
+	(text "VSGDR HEADER (display board, MS51FB9AE)"
 		(exclude_from_sim no)
 		(at 38.1 60.96 0)
 		(effects
@@ -850,7 +850,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "1 V (no usar) / 2 S = RX MS51, ICP_CLK (P0.2) / 3 G = negativo de salida / 4 D = TX MS51, ICP_DAT (P1.6) / 5 R = nRESET (P2.0). Tira hembra 2,54 mm que se enchufa en los pines del display (placas en paralelo). Solo conexión eléctrica: fijar la placa con M3 + separadores. OJO: verificar el orden de pines en el layout (cara de montaje)"
+		(property "Note" "1 V (do not use) / 2 S = MS51 RX, ICP_CLK (P0.2) / 3 G = output negative / 4 D = MS51 TX, ICP_DAT (P1.6) / 5 R = nRESET (P2.0). 2.54 mm female strip that plugs onto the pins of the display board (boards in parallel). Electrical connection only: fix the board with M3 + standoffs. CAREFUL: check the pin order in the layout (mounting side)"
 			(at 45.72 88.9 0)
 			(effects
 				(font
@@ -1079,7 +1079,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "ESP32 TX -> S (RX del MS51 / ICP_CLK)"
+		(property "Note" "ESP32 TX -> S (MS51 RX / ICP_CLK)"
 			(at 91.44 88.9 0)
 			(effects
 				(font
@@ -1215,7 +1215,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "D (TX del MS51 / ICP_DAT) -> ESP32 RX"
+		(property "Note" "D (MS51 TX / ICP_DAT) -> ESP32 RX"
 			(at 114.3 88.9 0)
 			(effects
 				(font
@@ -1351,7 +1351,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "ESP32 -> nRESET del MS51 (solo para ICP; en reposo el GPIO en alta impedancia)"
+		(property "Note" "ESP32 -> MS51 nRESET (ICP only; the GPIO is high-impedance when idle)"
 			(at 137.16 88.9 0)
 			(effects
 				(font
@@ -1432,7 +1432,7 @@
 			)
 		)
 	)
-	(text "MECÁNICA: agujeros de 3,2 mm para soportes de nailon (adhesivos o a presión)"
+	(text "MECHANICAL: 3.2 mm holes for nylon standoffs (stick-on or snap-in)"
 		(exclude_from_sim no)
 		(at 38.1 147.32 0)
 		(effects
@@ -1461,7 +1461,7 @@
 				)
 			)
 		)
-		(property "Value" "Soporte"
+		(property "Value" "Standoff"
 			(at 50.8 157.48 0)
 			(effects
 				(font
@@ -1523,7 +1523,7 @@
 				)
 			)
 		)
-		(property "Value" "Soporte"
+		(property "Value" "Standoff"
 			(at 66.04 157.48 0)
 			(effects
 				(font
@@ -1585,7 +1585,7 @@
 				)
 			)
 		)
-		(property "Value" "Soporte"
+		(property "Value" "Standoff"
 			(at 81.28 157.48 0)
 			(effects
 				(font
@@ -1795,7 +1795,7 @@
 		)
 		(uuid "a350230f-8aba-5586-acd0-5a4821c85a69")
 	)
-	(text "Notas de diseño\n- Lógica de 3,3 V en ambos lados (V medido = 3,3 V). S tiene pull-up en la placa del display.\n- G está unido al negativo de salida de la fuente: es la misma masa que GND de esta placa.\n- Sin TVS: es un enlace interno de pocos cm entre dos placas de la misma masa; las 1 kOhm limitan\n  a ~3 mA la corriente por los diodos de protección si una de las dos placas está apagada.\n- MS_RST solo se usa para reprogramar el MS51 por ICP; el firmware lo deja en alta impedancia.\n- TP5/TP6: para el analizador lógico (tramas Modbus).\n- J4 hace solo la conexión eléctrica: la placa no debe colgar de los 5 pines (relé ~25 g + cables de potencia)."
+	(text "Design notes\n- 3.3 V logic on both sides (V measured = 3.3 V). S has a pull-up on the display board.\n- G is tied to the supply's output negative: it's the same ground as this board's GND.\n- No TVS: it's a short internal link between two boards on the same ground; the 1 kOhm resistors limit\n  the current through the protection diodes to ~3 mA if one of the boards is off.\n- MS_RST is only used to reflash the MS51 over ICP; the firmware leaves it high-impedance.\n- TP5/TP6: for the logic analyser (Modbus frames).\n- J4 is only the electrical connection: the board must not hang from the 5 pins (power wires)."
 		(exclude_from_sim no)
 		(at 38.1 116.84 0)
 		(effects

@@ -5,11 +5,11 @@
 	(uuid "57aaef1d-883a-4772-afad-beda03c5b014")
 	(paper "A4")
 	(title_block
-		(title "Pasarela Wi-Fi para fuente APS3010")
+		(title "Wi-Fi bridge for the APS3010 power supply")
 		(date "2026-11-13")
 		(rev "0.1")
-		(company "Pasarela Wi-Fi APS3010")
-		(comment 1 "ESP32-S3 + INA229 + corte hibrido MOSFET/rele. Requisitos: pcb/requisitos.md")
+		(company "APS3010 Wi-Fi bridge")
+		(comment 1 "ESP32-S3 + INA226 + MOSFET cut-off. Design log: hardware/design_log.md")
 	)
 	(lib_symbols)
 	(sheet

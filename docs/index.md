@@ -303,13 +303,13 @@ This is still a plan. The ESP32 firmware, MCP server included, comes after the b
 | Folder | Contents |
 |---|---|
 | `tools/` | PC scripts: port probing, control tool, ramp plot |
-| `firmware/analysis/` | The disassembler and my notes (in Spanish) |
+| `firmware/analysis/` | The disassembler and my notes on the original firmware |
 | `firmware/patch/` | Patch source, build script and tests |
 | `firmware/icp-esp32/` | Changes to use an ESP32 as the programmer |
 | `hardware/` | KiCad project for the custom board |
 | `docs/` | This page |
 
-Most comments and notes are in Spanish, sorry about that. The code and the addresses should still be easy to follow.
+The code comments are mostly in Spanish, sorry about that. The code and the addresses should still be easy to follow.
 
 ## How this was made
 

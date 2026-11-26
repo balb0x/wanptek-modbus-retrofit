@@ -46,8 +46,8 @@ def main():
     compra = {}
     for fp in sorted(board.GetFootprints(), key=lambda f: (f.GetReference()[0], int("".join(c for c in f.GetReference() if c.isdigit()) or 0))):
         ref = fp.GetReference()
-        nota = fp.GetFieldText("Nota") if fp.HasField("Nota") else ""
-        if fp.IsExcludedFromBOM() or ref.startswith(("H", "NT", "TP")) or "no montar" in nota.lower():
+        nota = fp.GetFieldText("Note") if fp.HasField("Note") else ""
+        if fp.IsExcludedFromBOM() or ref.startswith(("H", "NT", "TP")) or "not fitted" in nota.lower():
             omitidos.append(ref)
             continue
         lcsc = fp.GetFieldText("LCSC") if fp.HasField("LCSC") else ""
@@ -85,8 +85,8 @@ def main():
     n_basic = n_ext = 0
     with open(os.path.join(OUT, "BOM_detalle.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["Comment", "Designator", "Cantidad", "Footprint", "LCSC Part #", "Tipo JLCPCB", "Stock",
-                    "Fabricante", "Referencia fabricante", "Stock tienda LCSC", "Mínimo LCSC", "USD/ud LCSC", "Compra"])
+        w.writerow(["Comment", "Designator", "Quantity", "Footprint", "LCSC Part #", "JLCPCB type", "Stock",
+                    "Manufacturer", "Manufacturer part number", "LCSC store stock", "LCSC minimum", "LCSC USD/unit", "Buy from"])
         for (val, fpn, lcsc), refs in groups.items():
             it = info.get(lcsc) or {}
             tipo = {"base": "Basic", "expand": "Extended"}.get(it.get("componentLibraryType"), "?")

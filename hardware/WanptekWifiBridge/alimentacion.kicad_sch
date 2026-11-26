@@ -5,13 +5,13 @@
 	(uuid "b9ebba72-0d29-5b6d-b521-42b15a9c92c3")
 	(paper "A4")
 	(title_block
-		(title "Hoja 1 - Alimentación")
+		(title "Sheet 1 - Power")
 		(date "2026-11-13")
 		(rev "0.1")
-		(company "Pasarela Wi-Fi APS3010")
-		(comment 1 "Raíl USB 12 V (IP6525S) -> +12V (driver de puerta) y buck AP63300 (ajustable, 500 kHz) -> +3V3")
-		(comment 2 "AP63300/AP63301: tabla 1 del datasheet para 3,3 V (R 93,1k/30,1k, Cff 56 pF, L 4,7 uH, Cin 10 uF, Cout 2x22 uF)")
-		(comment 3 "NO alimentar desde el pin V del conector VSGDR (3,3 V del MS51)")
+		(company "APS3010 Wi-Fi bridge")
+		(comment 1 "USB 12 V rail (IP6525S) -> +12V (gate driver) and AP63300 buck -> +3V3")
+		(comment 2 "AP63300: datasheet table 1, 3.3 V (93.1k/30.1k, 56p, 4.7u, Cin 10u, Cout 2x22u)")
+		(comment 3 "Do NOT power from pin V of the VSGDR header (the MS51's 3.3 V)")
 	)
 	(lib_symbols
 		(symbol "Connector:Conn_01x02_Pin"
@@ -2619,7 +2619,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "ENTRADA 12 V: PTC + TVS (antiinversión: el TVS conduce y dispara el PTC) + ferrita"
+	(text "12 V INPUT: PTC + TVS (reverse polarity: the TVS conducts and trips the PTC) + ferrite"
 		(exclude_from_sim no)
 		(at 17.78 45.72 0)
 		(effects
@@ -2649,7 +2649,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Raíl 12 V USB"
+		(property "Value" "USB 12 V rail"
 			(at 15.24 57.15 0)
 			(effects
 				(font
@@ -2703,7 +2703,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Al raíl '+ +' / '- -' del cargador IP6525S (12 V medidos, salida OFF)"
+		(property "Note" "To the '+ +' / '- -' rail of the IP6525S charger (12 V measured, output OFF)"
 			(at 17.78 60.96 0)
 			(effects
 				(font
@@ -2827,7 +2827,7 @@
 				)
 			)
 		)
-		(property "Value" "0,75 A hold"
+		(property "Value" "0.75 A hold"
 			(at 38.1 64.135 90)
 			(effects
 				(font
@@ -2880,7 +2880,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "~0,55 A de mantenimiento a 60 °C. Descartado C20996: solo 13,2 V"
+		(property "Note" "~0.55 A hold at 60 °C. C20996 rejected: only 13.2 V"
 			(at 38.1 60.96 0)
 			(effects
 				(font
@@ -2889,7 +2889,7 @@
 				(hide yes)
 			)
 		)
-		(property "Motivo" "Consumo máx. estimado ~0,35 A en +12V; 0,5 A se quedaba sin margen en caliente"
+		(property "Reason" "Estimated max. draw ~0.35 A on +12V; 0.5 A had no margin when hot"
 			(at 38.1 60.96 0)
 			(effects
 				(font
@@ -2994,7 +2994,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "No montar (abaratado 2026-11-18): raíl interno, basta F1 y el JST con guía. Huella conservada: TVS 15 V, con polaridad invertida conduciría y dispararía F1"
+		(property "Note" "Not fitted (cost reduction 2026-11-18): internal rail, F1 and the keyed JST are enough. Footprint kept: 15 V TVS, with reversed polarity it would conduct and trip F1"
 			(at 50.8 66.04 0)
 			(effects
 				(font
@@ -3174,7 +3174,7 @@
 				(hide yes)
 			)
 		)
-		(property "Motivo" "Desacopla el ruido del buck del raíl compartido con el cargador IP6525S"
+		(property "Reason" "Keeps the buck's noise off the rail shared with the IP6525S charger"
 			(at 58.42 60.96 0)
 			(effects
 				(font
@@ -3295,7 +3295,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Electrolítico 105 °C de larga vida (>= 2000 h) o polímero: va en zona caliente"
+		(property "Note" "Long-life 105 °C electrolytic (>= 2000 h) or polymer: it sits in a hot area"
 			(at 86.36 66.04 0)
 			(effects
 				(font
@@ -3457,7 +3457,7 @@
 				(hide yes)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 96.52 66.04 0)
 			(effects
 				(font
@@ -3809,7 +3809,7 @@
 			)
 		)
 	)
-	(text "OR DE ALIMENTACIÓN + BUCK 3,3 V (AP63300)"
+	(text "POWER OR + 3.3 V BUCK (AP63300)"
 		(exclude_from_sim no)
 		(at 17.78 83.82 0)
 		(effects
@@ -4301,7 +4301,7 @@
 				(hide yes)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 50.8 104.14 0)
 			(effects
 				(font
@@ -4679,7 +4679,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "Diodes AP63300WU-7 (3 A, 500 kHz, PFM con poca carga). Mismo chip y divisor que el AP63301 (PWM forzado), sin stock en DigiKey el 2026-11-18"
+		(property "MPN" "Diodes AP63300WU-7 (3 A, 500 kHz, PFM at light load). Same chip and divider as the AP63301 (forced PWM), out of stock at DigiKey on 2026-11-18"
 			(at 88.9 101.6 0)
 			(effects
 				(font
@@ -4889,7 +4889,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "1 %, junto al pin FB"
+		(property "Note" "1 %, next to the FB pin"
 			(at 101.6 121.92 0)
 			(effects
 				(font
@@ -5069,7 +5069,7 @@
 				(hide yes)
 			)
 		)
-		(property "Dieléctrico" "C0G"
+		(property "Dielectric" "C0G"
 			(at 109.22 121.92 0)
 			(effects
 				(font
@@ -5249,7 +5249,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "1 %"
+		(property "Note" "1 %"
 			(at 116.84 121.92 0)
 			(effects
 				(font
@@ -5653,7 +5653,7 @@
 				)
 			)
 		)
-		(property "Value" "4,7u"
+		(property "Value" "4.7u"
 			(at 124.46 102.235 90)
 			(effects
 				(font
@@ -5688,7 +5688,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "DDY SFE4030A-4R7M-F-HF (4,7 uH, Isat 3,2 A, 67 mOhm) o Bourns SRN4026-4R7M (Isat 1,4 A, 48 mOhm; terminales 1,35x3,6: caben en los pads de la huella)"
+		(property "MPN" "DDY SFE4030A-4R7M-F-HF (4.7 uH, Isat 3.2 A, 67 mOhm) or Bourns SRN4026-4R7M (Isat 1.4 A, 48 mOhm; 1.35x3.6 terminals: they fit the footprint pads)"
 			(at 124.46 99.06 0)
 			(effects
 				(font
@@ -5706,7 +5706,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Pico real ~0,6 A (ESP32 en TX)"
+		(property "Note" "Real peak ~0.6 A (ESP32 transmitting)"
 			(at 124.46 99.06 0)
 			(effects
 				(font
@@ -5827,7 +5827,7 @@
 				(hide yes)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 139.7 104.14 0)
 			(effects
 				(font
@@ -5989,7 +5989,7 @@
 				(hide yes)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 152.4 104.14 0)
 			(effects
 				(font
@@ -6151,7 +6151,7 @@
 				(hide yes)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 165.1 104.14 0)
 			(effects
 				(font
@@ -6160,7 +6160,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Antes tántalo 100 uF: con 3 x 22 uF cerámicos hay reserva para los picos de TX"
+		(property "Note" "Was 100 uF tantalum: 3 x 22 uF ceramics leave enough margin for TX peaks"
 			(at 165.1 104.14 0)
 			(effects
 				(font
@@ -6430,7 +6430,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "Rojo"
+		(property "Value" "Red"
 			(at 187.96 116.84 90)
 			(effects
 				(font
@@ -7079,7 +7079,7 @@
 			)
 		)
 	)
-	(text "Notas de diseño\n- Consumo estimado en +12V: ESP32 ~0,16 A (picos Wi-Fi) + driver de puerta ~4 mA -> F1 0,75 A hold\n  (un PTC pierde ~25 % de corriente de mantenimiento a 60 °C). D1 sin montar.\n- FB1: ferrita para no devolver el ruido del buck al raíl del cargador IP6525S (raíl compartido).\n- D3/D4: OR de diodos. Con solo el USB del ESP32 (VBUS 5 V) el buck arranca (VIN mín. 3,8 V);\n  el driver de puerta queda sin 12 V, así que el corte se mantiene ABIERTO (estado seguro).\n- VBUS llega del USB-C de la hoja ESP32-S3. Con el USB al PC, el negativo de salida queda a tierra.\n- Pendiente: medir el raíl de 12 V con salida ON, con carga y con un móvil cargando."
+	(text "Design notes\n- Estimated draw on +12V: ESP32 ~0.16 A (Wi-Fi peaks) + gate driver ~4 mA -> F1 0.75 A hold\n  (a PTC loses ~25 % of its hold current at 60 °C). D1 not fitted.\n- FB1: ferrite so the buck's noise doesn't go back into the IP6525S charger rail (shared rail).\n- D3/D4: diode OR. With only the ESP32's USB (VBUS 5 V) the buck starts (VIN min. 3.8 V);\n  the gate driver has no 12 V, so the cut-off stays OPEN (safe state).\n- VBUS comes from the USB-C on the ESP32-S3 sheet. With USB to a PC, the output negative is grounded.\n- To do: measure the 12 V rail with the output ON, under load and with a phone charging."
 		(exclude_from_sim no)
 		(at 17.78 132.08 0)
 		(effects

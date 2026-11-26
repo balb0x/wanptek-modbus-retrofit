@@ -8,15 +8,15 @@ Comment,Designator,Footprint,LCSC Part #
 4n7,C12,C_0603_1608Metric,C53987
 56p,C17,C_0603_1608Metric,C107053
 B5819W,"D3,D4,D9",D_SOD-123,C8598
-Rojo,"D5,D6",LED_0603_1608Metric,C2286
+Red,"D5,D6",LED_0603_1608Metric,C2286
 SMBJ33A,"D7,D8",D_SMB,C10219
-"0,75 A hold",F1,Fuse_1812_4532Metric,C20997
+0.75 A hold,F1,Fuse_1812_4532Metric,C20997
 600R@100MHz,FB1,L_0805_2012Metric,C21519
-Raíl 12 V USB,J1,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012
+USB 12 V rail,J1,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012
 USB-C,J2,USB_C_Receptacle_HRO_TYPE-C-31-M-12_GCT_USB4105,C165948
 VSGDR,J4,PinSocket_1x05_P2.54mm_Vertical,C50950
-+ placa potencia / Faston -> borne + / - placa potencia / Faston -> borne -,"J5,J6,J7,J8",Faston_6.3mm_Xucheng_EST026,C52878
-"4,7u",L1,L_DDY_SFE4030A,C5159670
++ power board / Faston -> + terminal / - power board / Faston -> - terminal,"J5,J6,J7,J8",Faston_6.3mm_Xucheng_EST026,C52878
+4.7u,L1,L_DDY_SFE4030A,C5159670
 BSC034N06NS,"Q1,Q2",Infineon_PG-TDSON-8_6.15x5.15mm,C534325
 BSS138,"Q4,Q5",SOT-23,C78284
 2m 1% 3W,RS1,R_Shunt_2512_Kelvin_Bourns_CRE2512,C840614

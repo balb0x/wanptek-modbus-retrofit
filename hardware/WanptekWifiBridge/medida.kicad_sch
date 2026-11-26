@@ -5,13 +5,13 @@
 	(uuid "d2212fa1-d842-5a46-8918-d3067217f195")
 	(paper "A4")
 	(title_block
-		(title "Hoja 3 - Medida (INA226 + shunt Kelvin)")
+		(title "Sheet 3 - Measurement (INA226 + Kelvin shunt)")
 		(date "2026-11-13")
 		(rev "0.1")
-		(company "Pasarela Wi-Fi APS3010")
-		(comment 1 "Shunt 2 mOhm 2512 con tomas Kelvin en el positivo: 20 mV a 10 A (INA226: +-81,92 mV, 2,5 uV/LSB)")
-		(comment 2 "VBUS del INA226 = tensión en el borne + (VOUT), después del corte (máx. 36 V)")
-		(comment 3 "Las tomas SENSE_P/SENSE_N son pistas Kelvin propias hasta el INA226; su ALERT dispara el corte (hoja 4)")
+		(company "APS3010 Wi-Fi bridge")
+		(comment 1 "2 mOhm Kelvin shunt on the positive: 20 mV at 10 A (INA226: 2.5 uV/LSB)")
+		(comment 2 "INA226 VBUS = voltage at the + terminal (VOUT), after the cut-off (max. 36 V)")
+		(comment 3 "SENSE_P/N: own Kelvin traces to the INA226. ALERT trips the cut-off (sheet 4)")
 	)
 	(lib_symbols
 		(symbol "Device:R_Shunt"
@@ -1024,7 +1024,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "SHUNT KELVIN + INA226 (I2C, dirección 0x40)"
+	(text "KELVIN SHUNT + INA226 (I2C, address 0x40)"
 		(exclude_from_sim no)
 		(at 50.8 60.96 0)
 		(effects
@@ -1099,7 +1099,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Huella propia: pads 3,1x4,0 del datasheet CRE2512 y tomas Kelvin en la esquina interior (antes CSS4J-4026 de 4 terminales, 3,9 €)"
+		(property "Note" "Custom footprint: 3.1x4.0 pads from the CRE2512 datasheet and Kelvin taps at the inner corner (was the 4-terminal CSS4J-4026, 3.9 €)"
 			(at 60.96 88.9 0)
 			(effects
 				(font
@@ -1108,7 +1108,7 @@
 				(hide yes)
 			)
 		)
-		(property "Disipación" "0,21 W a 10,2 A"
+		(property "Dissipation" "0.21 W at 10.2 A"
 			(at 60.96 88.9 0)
 			(effects
 				(font
@@ -1269,7 +1269,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "A0 = A1 = GND -> dirección I2C 0x40"
+		(property "Note" "A0 = A1 = GND -> I2C address 0x40"
 			(at 101.6 88.9 0)
 			(effects
 				(font
@@ -1853,7 +1853,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Junto al INA226: separa VOUT (clase Potencia) del pin VBUS y limita transitorios. Error ~10 ppm"
+		(property "Note" "Next to the INA226: separates VOUT (Potencia net class) from the VBUS pin and limits transients. Error ~10 ppm"
 			(at 88.9 66.04 0)
 			(effects
 				(font
@@ -2244,7 +2244,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Pull-up del ALERT (open-drain)"
+		(property "Note" "ALERT pull-up (open-drain)"
 			(at 139.7 106.68 0)
 			(effects
 				(font
@@ -2436,7 +2436,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Pull-up I2C (SDA)"
+		(property "Note" "Pull-up I2C (SDA)"
 			(at 160.02 106.68 0)
 			(effects
 				(font
@@ -2628,7 +2628,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Pull-up I2C (SCL)"
+		(property "Note" "Pull-up I2C (SCL)"
 			(at 180.34 106.68 0)
 			(effects
 				(font
@@ -2765,7 +2765,7 @@
 			)
 		)
 	)
-	(text "Notas de diseño\n- Shunt: 2 mOhm x 10,2 A = 20,4 mV (fondo de escala del INA226: 81,92 mV). 2,5 uV/LSB -> 1,25 mA/LSB.\n- Layout: tomas Kelvin desde la esquina interior de los pads (huella con net tie), pistas paralelas y juntas\n  hasta el INA226; ninguna corriente de potencia por ellas. Condensador de VS pegado al pin 6.\n- Sin filtro RC en IN+/IN-: el ALERT (SOL, latch) abre el corte por hardware y debe responder en una conversión\n  (CT = 140 us, AVG = 1 en el registro de configuración para el disparo más rápido).\n- VBUS del INA226: máx. 36 V (abs. 40 V). La fuente llega a 31 V; R25 limita la corriente si el TVS D7 recorta.\n- VOUT (VBUS del INA226) se mide en el borne +, después del corte: con el corte abierto lee la carga."
+	(text "Design notes\n- Shunt: 2 mOhm x 10.2 A = 20.4 mV (INA226 full scale: 81.92 mV). 2.5 uV/LSB -> 1.25 mA/LSB.\n- Layout: Kelvin taps from the inner corner of the pads (footprint with net tie), parallel traces kept together\n  up to the INA226; no power current through them. VS capacitor right at pin 6.\n- No RC filter on IN+/IN-: the ALERT (SOL, latch) opens the cut-off in hardware and must react within one conversion\n  (CT = 140 us, AVG = 1 in the configuration register for the fastest trip).\n- INA226 VBUS: max. 36 V (abs. 40 V). The supply goes up to 31 V; R25 limits the current if TVS D7 clamps.\n- VOUT (INA226 VBUS) is measured at the + terminal, after the cut-off: with the cut-off open it reads the load."
 		(exclude_from_sim no)
 		(at 50.8 129.54 0)
 		(effects

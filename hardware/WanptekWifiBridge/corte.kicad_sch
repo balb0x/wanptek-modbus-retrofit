@@ -5,13 +5,13 @@
 	(uuid "2cbe68a9-f64a-5435-ad76-385ae72f7981")
 	(paper "A3")
 	(title_block
-		(title "Hoja 4 - Corte: MOSFET en antiserie en el negativo ; OCP por hardware")
+		(title "Sheet 4 - Cut-off and hardware OCP")
 		(date "2026-11-13")
 		(rev "0.1")
-		(company "Pasarela Wi-Fi APS3010")
-		(comment 1 "Positivo directo: J5 -> shunt (hoja 3) -> J6. Corte en el negativo con Q1/Q2 en antiserie")
-		(comment 2 "Disparo hardware: ALERT del INA226 (latch) AND GATE_EN (AND de diodo) -> driver discreto, sin firmware")
-		(comment 3 "Sin fuente flotante: MOS_S a < 0,7 V de GND; puerta referida a GND desde +12V")
+		(company "APS3010 Wi-Fi bridge")
+		(comment 1 "Positive: J5 -> shunt (sheet 3) -> J6. Negative cut by back-to-back Q1/Q2")
+		(comment 2 "Hardware trip: INA226 ALERT AND GATE_EN -> discrete driver, no firmware")
+		(comment 3 "No floating supply: MOS_S within 0.7 V of GND; gate referred to GND from +12V")
 	)
 	(lib_symbols
 		(symbol "Connector:Conn_01x01_Pin"
@@ -2016,7 +2016,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "POSITIVO: J5 -> [shunt, hoja 3] -> VOUT -> J6 (borne +). Sin relé (abaratado 2026-11-18)"
+	(text "POSITIVE: J5 -> [shunt, sheet 3] -> VOUT -> J6 (+ terminal). No relay (cost reduction 2026-11-18)"
 		(exclude_from_sim no)
 		(at 20.32 33.02 0)
 		(effects
@@ -2046,7 +2046,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "+ placa potencia"
+		(property "Value" "+ power board"
 			(at 12.7 59.69 0)
 			(effects
 				(font
@@ -2082,7 +2082,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Positivo desde la placa de potencia. Faston 6,3 mm, 2 patillas (plano WI05-1-028 A3)"
+		(property "Note" "Positive from the power board. 6.3 mm Faston, 2 pins (drawing WI05-1-028 A3)"
 			(at 20.32 63.5 0)
 			(effects
 				(font
@@ -2206,7 +2206,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "TVS 33 V en el borne +"
+		(property "Note" "33 V TVS on the + terminal"
 			(at 139.7 66.04 0)
 			(effects
 				(font
@@ -2305,7 +2305,7 @@
 				)
 			)
 		)
-		(property "Value" "Faston -> borne +"
+		(property "Value" "Faston -> + terminal"
 			(at 160.02 66.04 0)
 			(effects
 				(font
@@ -2340,7 +2340,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Hacia el borne + (rojo). Faston 6,3 mm, 2 patillas (plano WI05-1-028 A3)"
+		(property "Note" "To the + terminal (red). 6.3 mm Faston, 2 pins (drawing WI05-1-028 A3)"
 			(at 160.02 63.5 0)
 			(effects
 				(font
@@ -2409,7 +2409,7 @@
 			)
 		)
 	)
-	(text "NEGATIVO: J7 (negativo placa potencia = PGND) -> Q1 / Q2 antiserie -> OUT_N -> J8 (borne -)"
+	(text "NEGATIVE: J7 (power board negative = PGND) -> Q1 / Q2 back-to-back -> OUT_N -> J8 (- terminal)"
 		(exclude_from_sim no)
 		(at 120.65 73.66 0)
 		(effects
@@ -2439,7 +2439,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "- placa potencia"
+		(property "Value" "- power board"
 			(at 119.38 85.09 0)
 			(effects
 				(font
@@ -2475,7 +2475,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Negativo desde la placa de potencia (masa de la fuente). Faston 6,3 mm, 2 patillas (plano WI05-1-028 A3)"
+		(property "Note" "Negative from the power board (supply ground). 6.3 mm Faston, 2 pins (drawing WI05-1-028 A3)"
 			(at 127 88.9 0)
 			(effects
 				(font
@@ -2596,7 +2596,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "PG-TDSON-8: surtidor en los pads 1-3 -> unidos con cobre. ~0,35 W cada uno a 10 A"
+		(property "Note" "PG-TDSON-8: source on pads 1-3 -> joined with copper. ~0.35 W each at 10 A"
 			(at 152.4 88.9 0)
 			(effects
 				(font
@@ -2738,7 +2738,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "PG-TDSON-8: surtidor en los pads 1-3 -> unidos con cobre. ~0,35 W cada uno a 10 A"
+		(property "Note" "PG-TDSON-8: source on pads 1-3 -> joined with copper. ~0.35 W each at 10 A"
 			(at 175.26 88.9 0)
 			(effects
 				(font
@@ -2921,7 +2921,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Puerta-surtidor: MOSFET apagados sin excitación. 100k frente a R13 4k7: VGS ~11,5 V"
+		(property "Note" "Gate-source: MOSFETs off when not driven. 100k against R13 4k7: VGS ~11.5 V"
 			(at 190.5 104.14 0)
 			(effects
 				(font
@@ -3045,7 +3045,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Recorta la sobretensión de OUT_N al cortar cargas inductivas y, en directa, limita OUT_N a -0,7 V (evita que MOS_S baje y encienda los MOSFET)"
+		(property "Note" "Clamps the OUT_N overvoltage when cutting inductive loads and, forward biased, limits OUT_N to -0.7 V (keeps MOS_S from dropping and turning the MOSFETs on)"
 			(at 200.66 91.44 0)
 			(effects
 				(font
@@ -3132,7 +3132,7 @@
 				)
 			)
 		)
-		(property "Value" "Faston -> borne -"
+		(property "Value" "Faston -> - terminal"
 			(at 220.98 91.44 0)
 			(effects
 				(font
@@ -3167,7 +3167,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Hacia el borne - (negro). Faston 6,3 mm, 2 patillas (plano WI05-1-028 A3)"
+		(property "Note" "To the - terminal (black). 6.3 mm Faston, 2 pins (drawing WI05-1-028 A3)"
 			(at 220.98 88.9 0)
 			(effects
 				(font
@@ -3277,7 +3277,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Único punto de unión entre la masa de potencia (10 A) y la de señal: junto a J7"
+		(property "Note" "Only joint between the power ground (10 A) and the signal ground: next to J7"
 			(at 127 106.68 0)
 			(effects
 				(font
@@ -3393,7 +3393,7 @@
 			)
 		)
 	)
-	(text "DISPARO POR HARDWARE: ALERT del INA226 (SOL, latch) AND GATE_EN -> DRV_IN"
+	(text "HARDWARE TRIP: INA226 ALERT (SOL, latch) AND GATE_EN -> DRV_IN"
 		(exclude_from_sim no)
 		(at 20.32 124.46 0)
 		(effects
@@ -3459,7 +3459,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Corte abierto mientras el ESP32 arranca"
+		(property "Note" "Cut-off open while the ESP32 boots"
 			(at 66.04 152.4 0)
 			(effects
 				(font
@@ -3651,7 +3651,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "AND de diodo: GATE_EN alto solo llega al driver si INA_ALERT está alto"
+		(property "Note" "Diode AND: a high GATE_EN only reaches the driver if INA_ALERT is high"
 			(at 101.6 152.4 0)
 			(effects
 				(font
@@ -3794,7 +3794,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "ALERT (open-drain, activo bajo) arrastra DRV_IN a ~0,3 V"
+		(property "Note" "ALERT (open-drain, active low) pulls DRV_IN to ~0.3 V"
 			(at 134.62 152.4 0)
 			(effects
 				(font
@@ -3875,7 +3875,7 @@
 		)
 		(uuid "c26f97d7-a23b-5276-8ff3-ec93aeb99a07")
 	)
-	(text "DRIVER DISCRETO: Q4 invierte DRV_IN a 12 V; Q5 descarga la puerta. Encendido lento por R13, apagado rápido por R14"
+	(text "DISCRETE DRIVER: Q4 inverts DRV_IN to 12 V; Q5 discharges the gate. Slow turn-on through R13, fast turn-off through R14"
 		(exclude_from_sim no)
 		(at 172.72 124.46 0)
 		(effects
@@ -3950,7 +3950,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "DRV_IN alto (3,3 V) -> DRV_N bajo. Con ALERT activo DRV_IN ~0,3 V < VGS(th) mín."
+		(property "Note" "DRV_IN high (3.3 V) -> DRV_N low. With ALERT active DRV_IN ~0.3 V < VGS(th) min."
 			(at 190.5 152.4 0)
 			(effects
 				(font
@@ -4151,7 +4151,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Pull-up de DRV_N: sin ESP32 o con ALERT, Q5 conduce y la puerta queda a GND"
+		(property "Note" "DRV_N pull-up: with no ESP32 or with ALERT, Q5 is on and the gate is held at GND"
 			(at 190.5 137.16 0)
 			(effects
 				(font
@@ -4284,7 +4284,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Descarga la puerta de Q1/Q2 (apagado < 1 us)"
+		(property "Note" "Discharges the Q1/Q2 gate (turn-off < 1 us)"
 			(at 226.06 152.4 0)
 			(effects
 				(font
@@ -4485,7 +4485,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Encendido lento (arranque suave, ~100 us) y corriente en reposo con Q5 conduciendo: 2,5 mA"
+		(property "Note" "Slow turn-on (soft start, ~100 us) and idle current with Q5 on: 2.5 mA"
 			(at 241.3 137.16 0)
 			(effects
 				(font
@@ -4609,7 +4609,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Apagado ~0,2-0,5 us: limita L*di/dt en el cableado"
+		(property "Note" "Turn-off ~0.2-0.5 us: limits L*di/dt in the wiring"
 			(at 241.3 162.56 0)
 			(effects
 				(font
@@ -4678,7 +4678,7 @@
 		)
 		(uuid "d4b4b6d6-6acd-53e6-a26b-fd9bf8f2daa6")
 	)
-	(text "Alimentación del driver: +12V filtrado (10 ohm + 1 uF)"
+	(text "Driver supply: filtered +12V (10 ohm + 1 uF)"
 		(exclude_from_sim no)
 		(at 172.72 172.72 0)
 		(effects
@@ -5115,7 +5115,7 @@
 		)
 		(uuid "f6119831-8a9e-5f07-9971-291acdc3d2c5")
 	)
-	(text "Notas de diseño\n- Corte en el NEGATIVO con Q1/Q2 en antiserie (bloqueo en ambos sentidos). La fuente es flotante (medido: sin\n  continuidad borne negro - caja/tierra): no hay lazo que rodee el corte. OJO al programar por USB (GND a tierra).\n- Sin relé (abaratado 2026-11-18): si un MOSFET falla en corto, el otro sigue bloqueando un sentido; el corte\n  de último recurso es el OFF de la fuente por Modbus (consignas a 0).\n- MOS_S queda a < 0,7 V de PGND (diodo interno de Q1): la puerta se excita respecto a GND con +12V. D8 limita OUT_N.\n- OCP: umbral en el registro Alert Limit del INA226 (bit SOL de Mask/Enable), LEN = 1 (latch), CNVR = 0.\n  Tiempo ~ 1 conversión (140 us con AVG = 1). Rearme: leer Mask/Enable.\n- AND de diodo: ALERT bajo -> DRV_IN ~0,3 V (< VGS(th) mín. 0,8 V de Q4). ESP32 sin arrancar: R17 -> corte abierto.\n- Driver: DRV_IN alto -> Q4 conduce -> DRV_N bajo -> Q5 abierto -> R13 carga la puerta (encendido suave).\n  DRV_IN bajo -> Q4 abierto -> R16 sube DRV_N a 12 V -> Q5 descarga la puerta por R14 (apagado rápido).\n- VOUT (INA226) se mide respecto a GND: con salida activa el borne - está ~35 mV por encima a 10 A (2 x 1,7 mOhm)\n  -> compensar en firmware con la corriente medida.\n- PGND (10 A: J7, Q1, TVS) y GND (señal) solo se unen en NT1, junto a J7."
+	(text "Design notes\n- Cut-off on the NEGATIVE with back-to-back Q1/Q2 (blocks both ways). The supply is floating (measured: no\n  continuity black terminal - case/earth): no loop bypasses the cut-off. CAREFUL when programming over USB (GND to earth).\n- No relay (cost reduction 2026-11-18): if one MOSFET fails short, the other still blocks one direction; the\n  last-resort cut-off is turning the supply OFF over Modbus (setpoints to 0).\n- MOS_S stays within 0.7 V of PGND (Q1 body diode): the gate is driven relative to GND from +12V. D8 clamps OUT_N.\n- OCP: threshold in the INA226 Alert Limit register (SOL bit of Mask/Enable), LEN = 1 (latch), CNVR = 0.\n  Time ~ 1 conversion (140 us with AVG = 1). Re-arm: read Mask/Enable.\n- Diode AND: ALERT low -> DRV_IN ~0.3 V (< Q4 VGS(th) min. 0.8 V). ESP32 not booted: R17 -> cut-off open.\n- Driver: DRV_IN high -> Q4 on -> DRV_N low -> Q5 off -> R13 charges the gate (soft turn-on).\n  DRV_IN low -> Q4 off -> R16 pulls DRV_N to 12 V -> Q5 discharges the gate through R14 (fast turn-off).\n- VOUT (INA226) is measured relative to GND: with the output on, the - terminal sits ~35 mV higher at 10 A (2 x 1.7 mOhm)\n  -> compensate in firmware using the measured current.\n- PGND (10 A: J7, Q1, TVS) and GND (signal) only join at NT1, next to J7."
 		(exclude_from_sim no)
 		(at 20.32 238.76 0)
 		(effects

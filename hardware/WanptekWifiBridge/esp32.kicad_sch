@@ -5,13 +5,13 @@
 	(uuid "a4b783df-ef77-5e30-90df-a8815166b8ee")
 	(paper "A4")
 	(title_block
-		(title "Hoja 2 - ESP32-S3")
+		(title "Sheet 2 - ESP32-S3")
 		(date "2026-11-13")
 		(rev "0.1")
-		(company "Pasarela Wi-Fi APS3010")
-		(comment 1 "ESP32-S3-WROOM-1U-N8/N16 (u.FL, antena externa; sin PSRAM: hasta 85 °C) + USB-C nativo")
-		(comment 2 "I2C del INA226 por IO12 (SCL) / IO13 (SDA); UART1 al MS51 por IO17/IO18")
-		(comment 3 "Strapping: IO0 = BOOT; IO3, IO45, IO46 sin conectar (valores por defecto)")
+		(company "APS3010 Wi-Fi bridge")
+		(comment 1 "ESP32-S3-WROOM-1U-N8/N16 (u.FL antenna, no PSRAM, 85 °C) + native USB-C")
+		(comment 2 "INA226 I2C on IO12 (SCL) / IO13 (SDA); UART1 to the MS51 on IO17/IO18")
+		(comment 3 "Strapping: IO0 = BOOT; IO3, IO45, IO46 left unconnected (defaults)")
 	)
 	(lib_symbols
 		(symbol "RF_Module:ESP32-S3-WROOM-1"
@@ -3269,7 +3269,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Versión 1U: conector u.FL (IPEX MHF I) para antena EXTERNA, la caja es metálica. Mismo pinout que el WROOM-1 (verificado pad a pad). N8 o N16, sin PSRAM"
+		(property "Note" "1U version: u.FL connector (IPEX MHF I) for an EXTERNAL antenna, the case is metal. Same pinout as the WROOM-1 (checked pad by pad). N8 or N16, no PSRAM"
 			(at 139.7 88.9 0)
 			(effects
 				(font
@@ -4050,7 +4050,7 @@
 				(hide yes)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 190.5 55.88 0)
 			(effects
 				(font
@@ -4458,7 +4458,7 @@
 			)
 		)
 	)
-	(text "RESET (EN, RC 10k/1u) y BOOT (IO0)"
+	(text "RESET (EN, RC 10k/1u) and BOOT (IO0)"
 		(exclude_from_sim no)
 		(at 50.8 45.72 0)
 		(effects
@@ -4866,7 +4866,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "No montar: el USB nativo reinicia y entra en modo de programación solo. Pads para emergencias"
+		(property "Note" "Not fitted: the native USB resets and enters programming mode by itself. Pads for emergencies"
 			(at 83.82 60.96 0)
 			(effects
 				(font
@@ -5217,7 +5217,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "No montar: puentear los pads con unas pinzas si el firmware deja de arrancar"
+		(property "Note" "Not fitted: short the pads with tweezers if the firmware stops booting"
 			(at 73.66 88.9 0)
 			(effects
 				(font
@@ -5458,7 +5458,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "Rojo"
+		(property "Value" "Red"
 			(at 187.96 107.95 90)
 			(effects
 				(font
@@ -5618,7 +5618,7 @@
 				)
 			)
 		)
-		(property "Value" "UART0 depuración"
+		(property "Value" "UART0 debug"
 			(at 215.9 83.82 0)
 			(effects
 				(font
@@ -5653,7 +5653,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "Opcional (no montar). Sin 3V3 para no alimentar desde el adaptador"
+		(property "Note" "Optional (not fitted). No 3V3, so the board is not powered from the adapter"
 			(at 215.9 78.74 0)
 			(effects
 				(font
@@ -5799,7 +5799,7 @@
 			)
 		)
 	)
-	(text "USB-C (USB nativo del ESP32-S3) + ESD"
+	(text "USB-C (ESP32-S3 native USB) + ESD"
 		(exclude_from_sim no)
 		(at 25.4 116.84 0)
 		(effects
@@ -5874,7 +5874,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "HRO TYPE-C-31-M-12 o GCT USB4105-GF-A (huella válida para los dos)"
+		(property "MPN" "HRO TYPE-C-31-M-12 or GCT USB4105-GF-A (footprint fits both)"
 			(at 40.64 147.32 0)
 			(effects
 				(font
@@ -6964,7 +6964,7 @@
 				(hide yes)
 			)
 		)
-		(property "Nota" "No montar: USB interno, solo para desarrollo. Las pistas D+/D- pasan por sus pads"
+		(property "Note" "Not fitted: internal USB, development only. The D+/D- traces run through its pads"
 			(at 127 152.4 0)
 			(effects
 				(font
@@ -7456,7 +7456,7 @@
 			)
 		)
 	)
-	(text "Notas de diseño\n- GATE_EN (IO5) necesita pull-down en la hoja 4: durante el arranque y la programación\n  los GPIO quedan flotando y el corte debe permanecer ABIERTO.\n- VBUS va a la hoja 1 (OR de diodos con +12V). Con el USB al PC, el negativo de salida de la fuente queda a tierra.\n- Blindaje del USB a GND por 1M || 4n7 (no directo): evita lazos de masa por la malla del cable.\n- Libres para ampliar: IO1, IO2, IO4, IO6, IO7, IO9, IO10, IO11, IO15, IO16, IO35-IO42, IO47, IO48.\n- SW1/SW2 y U3 sin montar (abaratado 2026-11-18).\n- Antena: caja metálica -> módulo 1U + latiguillo u.FL a SMA de panel o antena adhesiva en zona de plástico."
+	(text "Design notes\n- GATE_EN (IO5) needs a pull-down on sheet 4: during boot and programming\n  the GPIOs float and the cut-off must stay OPEN.\n- VBUS goes to sheet 1 (diode OR with +12V). With USB to a PC, the supply's output negative is grounded.\n- USB shield to GND through 1M || 4n7 (not direct): avoids ground loops through the cable shield.\n- Free for expansion: IO1, IO2, IO4, IO6, IO7, IO9, IO10, IO11, IO15, IO16, IO35-IO42, IO47, IO48.\n- SW1/SW2 and U3 not fitted (cost reduction 2026-11-18).\n- Antenna: metal case -> 1U module + u.FL pigtail to a panel SMA, or a stick-on antenna on a plastic area."
 		(exclude_from_sim no)
 		(at 25.4 182.88 0)
 		(effects

@@ -326,7 +326,7 @@ class Sheet:
         self._junctions()
         libsyms = ["lib_symbols"] + [LIBS.get(l)[0] for l in self.used]
         tb = ["title_block", ["title", Q(self.title)], ["date", Q("2026-11-13")], ["rev", Q("0.1")],
-              ["company", Q("Pasarela Wi-Fi APS3010")]]
+              ["company", Q("APS3010 Wi-Fi bridge")]]
         for i, c in enumerate(self.comments, 1):
             tb.append(["comment", i, Q(c)])
         doc = ["kicad_sch", ["version", 20260306], ["generator", Q("eeschema")], ["generator_version", Q("10.0")],
@@ -352,9 +352,9 @@ def write_root(sheets):
                       ["property", Q("Sheetname"), Q(sh.name), ["at", x, y - 0.7116, 0], font(justify="left bottom")],
                       ["property", Q("Sheetfile"), Q(sh.filename), ["at", x, y + 31.0716, 0], font(justify="left top")],
                       ["instances", ["project", Q(PROJECT), ["path", Q("/" + ROOT_UUID), ["page", Q(str(sh.page))]]]]])
-    tb = ["title_block", ["title", Q("Pasarela Wi-Fi para fuente APS3010")], ["date", Q("2026-11-13")],
-          ["rev", Q("0.1")], ["company", Q("Pasarela Wi-Fi APS3010")],
-          ["comment", 1, Q("ESP32-S3 + INA229 + corte hibrido MOSFET/rele. Requisitos: pcb/requisitos.md")]]
+    tb = ["title_block", ["title", Q("Wi-Fi bridge for the APS3010 power supply")], ["date", Q("2026-11-13")],
+          ["rev", Q("0.1")], ["company", Q("APS3010 Wi-Fi bridge")],
+          ["comment", 1, Q("ESP32-S3 + INA226 + MOSFET cut-off. Design log: hardware/design_log.md")]]
     doc = ["kicad_sch", ["version", 20260306], ["generator", Q("eeschema")], ["generator_version", Q("10.0")],
            ["uuid", Q(ROOT_UUID)], ["paper", Q("A4")], tb, ["lib_symbols"]] + items + \
           [["sheet_instances", ["path", Q("/"), ["page", Q("1")]]], ["embedded_fonts", "no"]]

@@ -149,7 +149,7 @@
 				)
 			)
 		)
-		(property "Nota" "Electrolítico 105 °C de larga vida (>= 2000 h) o polímero: va en zona caliente"
+		(property "Note" "Long-life 105 °C electrolytic (>= 2000 h) or polymer: it sits in a hot area"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -624,7 +624,7 @@
 				)
 			)
 		)
-		(property "Nota" "No montar: puentear los pads con unas pinzas si el firmware deja de arrancar"
+		(property "Note" "Not fitted: short the pads with tweezers if the firmware stops booting"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1730,7 +1730,7 @@
 				)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1977,7 +1977,7 @@
 				)
 			)
 		)
-		(property "Value" "Rojo"
+		(property "Value" "Red"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "627c6017-8274-45d7-8745-272fe32c80f5")
@@ -2243,7 +2243,7 @@
 				)
 			)
 		)
-		(property "Nota" "ESP32 TX -> S (RX del MS51 / ICP_CLK)"
+		(property "Note" "ESP32 TX -> S (MS51 RX / ICP_CLK)"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2425,7 +2425,7 @@
 				)
 			)
 		)
-		(property "Nota" "ESP32 -> nRESET del MS51 (solo para ICP; en reposo el GPIO en alta impedancia)"
+		(property "Note" "ESP32 -> MS51 nRESET (ICP only; the GPIO is high-impedance when idle)"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2562,7 +2562,7 @@
 				)
 			)
 		)
-		(property "Value" "Rojo"
+		(property "Value" "Red"
 			(at 0 1.43 180)
 			(layer "F.Fab")
 			(uuid "eb65bab3-820d-4440-94e6-ca0c7bbd68ba")
@@ -2828,7 +2828,7 @@
 				)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2840,7 +2840,7 @@
 				)
 			)
 		)
-		(property "Nota" "Antes tántalo 100 uF: con 3 x 22 uF cerámicos hay reserva para los picos de TX"
+		(property "Note" "Was 100 uF tantalum: 3 x 22 uF ceramics leave enough margin for TX peaks"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -3183,7 +3183,7 @@
 				)
 			)
 		)
-		(property "Nota" "Pull-up I2C (SCL)"
+		(property "Note" "Pull-up I2C (SCL)"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -3356,7 +3356,7 @@
 				)
 			)
 		)
-		(property "Nota" "Pull-up del ALERT (open-drain)"
+		(property "Note" "ALERT pull-up (open-drain)"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -3538,7 +3538,7 @@
 				)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -3720,7 +3720,7 @@
 				)
 			)
 		)
-		(property "Nota" "D (TX del MS51 / ICP_DAT) -> ESP32 RX"
+		(property "Note" "D (MS51 TX / ICP_DAT) -> ESP32 RX"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -3895,7 +3895,7 @@
 				)
 			)
 		)
-		(property "Nota" "Versión 1U: conector u.FL (IPEX MHF I) para antena EXTERNA, la caja es metálica. Mismo pinout que el WROOM-1 (verificado pad a pad). N8 o N16, sin PSRAM"
+		(property "Note" "1U version: u.FL connector (IPEX MHF I) for an EXTERNAL antenna, the case is metal. Same pinout as the WROOM-1 (checked pad by pad). N8 or N16, no PSRAM"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -4840,7 +4840,7 @@
 				)
 			)
 		)
-		(property "Nota" "A0 = A1 = GND -> dirección I2C 0x40"
+		(property "Note" "A0 = A1 = GND -> I2C address 0x40"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5255,7 +5255,7 @@
 				)
 			)
 		)
-		(property "Nota" "Huella propia: pads 3,1x4,0 del datasheet CRE2512 y tomas Kelvin en la esquina interior (antes CSS4J-4026 de 4 terminales, 3,9 €)"
+		(property "Note" "Custom footprint: 3.1x4.0 pads from the CRE2512 datasheet and Kelvin taps at the inner corner (was the 4-terminal CSS4J-4026, 3.9 €)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5267,7 +5267,7 @@
 				)
 			)
 		)
-		(property "Disipación" "0,21 W a 10,2 A"
+		(property "Dissipation" "0.21 W at 10.2 A"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5487,7 +5487,7 @@
 				)
 			)
 		)
-		(property "Nota" "Corte abierto mientras el ESP32 arranca"
+		(property "Note" "Cut-off open while the ESP32 boots"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5669,7 +5669,7 @@
 				)
 			)
 		)
-		(property "Nota" "1 %, junto al pin FB"
+		(property "Note" "1 %, next to the FB pin"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6006,7 +6006,7 @@
 				)
 			)
 		)
-		(property "Nota" "Único punto de unión entre la masa de potencia (10 A) y la de señal: junto a J7"
+		(property "Note" "Only joint between the power ground (10 A) and the signal ground: next to J7"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6125,7 +6125,7 @@
 				)
 			)
 		)
-		(property "Nota" "Pull-up I2C (SDA)"
+		(property "Note" "Pull-up I2C (SDA)"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6625,7 +6625,7 @@
 				)
 			)
 		)
-		(property "Nota" "ALERT (open-drain, activo bajo) arrastra DRV_IN a ~0,3 V"
+		(property "Note" "ALERT (open-drain, active low) pulls DRV_IN to ~0.3 V"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -7227,7 +7227,7 @@
 				)
 			)
 		)
-		(property "Nota" "1 %"
+		(property "Note" "1 %"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -7404,7 +7404,7 @@
 				)
 			)
 		)
-		(property "Nota" "No montar: el USB nativo reinicia y entra en modo de programación solo. Pads para emergencias"
+		(property "Note" "Not fitted: the native USB resets and enters programming mode by itself. Pads for emergencies"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -8170,7 +8170,7 @@
 				)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -8307,7 +8307,7 @@
 				)
 			)
 		)
-		(property "Value" "0,75 A hold"
+		(property "Value" "0.75 A hold"
 			(at 0 2.65 90)
 			(layer "F.Fab")
 			(uuid "392aef10-f006-49e9-88e8-8987eac78f28")
@@ -8376,7 +8376,7 @@
 				)
 			)
 		)
-		(property "Nota" "~0,55 A de mantenimiento a 60 °C. Descartado C20996: solo 13,2 V"
+		(property "Note" "~0.55 A hold at 60 °C. C20996 rejected: only 13.2 V"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -8388,7 +8388,7 @@
 				)
 			)
 		)
-		(property "Motivo" "Consumo máx. estimado ~0,35 A en +12V; 0,5 A se quedaba sin margen en caliente"
+		(property "Reason" "Estimated max. draw ~0.35 A on +12V; 0.5 A had no margin when hot"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -8732,7 +8732,7 @@
 				)
 			)
 		)
-		(property "Nota" "PG-TDSON-8: surtidor en los pads 1-3 -> unidos con cobre. ~0,35 W cada uno a 10 A"
+		(property "Note" "PG-TDSON-8: source on pads 1-3 -> joined with copper. ~0.35 W each at 10 A"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -9141,7 +9141,7 @@
 				)
 			)
 		)
-		(property "Nota" "PG-TDSON-8: surtidor en los pads 1-3 -> unidos con cobre. ~0,35 W cada uno a 10 A"
+		(property "Note" "PG-TDSON-8: source on pads 1-3 -> joined with copper. ~0.35 W each at 10 A"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -9716,7 +9716,7 @@
 				)
 			)
 		)
-		(property "Nota" "Encendido lento (arranque suave, ~100 us) y corriente en reposo con Q5 conduciendo: 2,5 mA"
+		(property "Note" "Slow turn-on (soft start, ~100 us) and idle current with Q5 on: 2.5 mA"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -9853,7 +9853,7 @@
 				)
 			)
 		)
-		(property "Value" "4,7u"
+		(property "Value" "4.7u"
 			(at 0 3.2 0)
 			(layer "F.Fab")
 			(uuid "a22734cf-2f73-45d1-b345-b6f5d8502d48")
@@ -9886,7 +9886,7 @@
 				)
 			)
 		)
-		(property "MPN" "DDY SFE4030A-4R7M-F-HF (4,7 uH, Isat 3,2 A, 67 mOhm) o Bourns SRN4026-4R7M (Isat 1,4 A, 48 mOhm; terminales 1,35x3,6: caben en los pads de la huella)"
+		(property "MPN" "DDY SFE4030A-4R7M-F-HF (4.7 uH, Isat 3.2 A, 67 mOhm) or Bourns SRN4026-4R7M (Isat 1.4 A, 48 mOhm; 1.35x3.6 terminals: they fit the footprint pads)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -9910,7 +9910,7 @@
 				)
 			)
 		)
-		(property "Nota" "Pico real ~0,6 A (ESP32 en TX)"
+		(property "Note" "Real peak ~0.6 A (ESP32 transmitting)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -10080,7 +10080,7 @@
 				)
 			)
 		)
-		(property "Nota" "Pull-up de DRV_N: sin ESP32 o con ALERT, Q5 conduce y la puerta queda a GND"
+		(property "Note" "DRV_N pull-up: with no ESP32 or with ALERT, Q5 is on and the gate is held at GND"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
@@ -10209,7 +10209,7 @@
 				)
 			)
 		)
-		(property "Value" "Soporte"
+		(property "Value" "Standoff"
 			(at 0 4.15 0)
 			(layer "F.Fab")
 			(uuid "62b57f3b-70f7-48c3-a4c4-1f33ffde5cc9")
@@ -10325,7 +10325,7 @@
 				)
 			)
 		)
-		(property "Value" "Raíl 12 V USB"
+		(property "Value" "USB 12 V rail"
 			(at 1.25 4.6 90)
 			(layer "F.Fab")
 			(uuid "972af534-4eb8-4da5-a8ff-6f45f0a76113")
@@ -10394,7 +10394,7 @@
 				)
 			)
 		)
-		(property "Nota" "Al raíl '+ +' / '- -' del cargador IP6525S (12 V medidos, salida OFF)"
+		(property "Note" "To the '+ +' / '- -' rail of the IP6525S charger (12 V measured, output OFF)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -10697,7 +10697,7 @@
 				)
 			)
 		)
-		(property "MPN" "HRO TYPE-C-31-M-12 o GCT USB4105-GF-A (huella válida para los dos)"
+		(property "MPN" "HRO TYPE-C-31-M-12 or GCT USB4105-GF-A (footprint fits both)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -11067,7 +11067,7 @@
 				)
 			)
 		)
-		(property "Value" "UART0 depuración"
+		(property "Value" "UART0 debug"
 			(at 0 7.46 90)
 			(layer "F.Fab")
 			(uuid "3a2bca32-e389-41ff-82e3-fb25b478bd2e")
@@ -11112,7 +11112,7 @@
 				)
 			)
 		)
-		(property "Nota" "Opcional (no montar). Sin 3V3 para no alimentar desde el adaptador"
+		(property "Note" "Optional (not fitted). No 3V3, so the board is not powered from the adapter"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -11513,7 +11513,7 @@
 				)
 			)
 		)
-		(property "Value" "+ placa potencia"
+		(property "Value" "+ power board"
 			(at 0 3.2 90)
 			(layer "F.Fab")
 			(uuid "37fa4f3a-3237-4715-bb63-5b96f28466ac")
@@ -11546,7 +11546,7 @@
 				)
 			)
 		)
-		(property "Nota" "Positivo desde la placa de potencia. Faston 6,3 mm, 2 patillas (plano WI05-1-028 A3)"
+		(property "Note" "Positive from the power board. 6.3 mm Faston, 2 pins (drawing WI05-1-028 A3)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -12060,7 +12060,7 @@
 				)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -12242,7 +12242,7 @@
 				)
 			)
 		)
-		(property "Dieléctrico" "C0G"
+		(property "Dielectric" "C0G"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -12695,7 +12695,7 @@
 				)
 			)
 		)
-		(property "Dieléctrico" "X5R"
+		(property "Dielectric" "X5R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -13047,7 +13047,7 @@
 				)
 			)
 		)
-		(property "Nota" "Junto al INA226: separa VOUT (clase Potencia) del pin VBUS y limita transitorios. Error ~10 ppm"
+		(property "Note" "Next to the INA226: separates VOUT (Potencia net class) from the VBUS pin and limits transients. Error ~10 ppm"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -13355,7 +13355,7 @@
 				)
 			)
 		)
-		(property "Value" "Faston -> borne -"
+		(property "Value" "Faston -> - terminal"
 			(at 0 3.2 90)
 			(layer "F.Fab")
 			(uuid "928c5ce7-5f25-4d66-af82-4f0097c8f3d8")
@@ -13388,7 +13388,7 @@
 				)
 			)
 		)
-		(property "Nota" "Hacia el borne - (negro). Faston 6,3 mm, 2 patillas (plano WI05-1-028 A3)"
+		(property "Note" "To the - terminal (black). 6.3 mm Faston, 2 pins (drawing WI05-1-028 A3)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -13544,7 +13544,7 @@
 				)
 			)
 		)
-		(property "Value" "Soporte"
+		(property "Value" "Standoff"
 			(at 0 4.15 0)
 			(layer "F.Fab")
 			(uuid "22c71746-c3f5-4355-a0f7-04f520e7e654")
@@ -13770,7 +13770,7 @@
 				)
 			)
 		)
-		(property "Value" "Faston -> borne +"
+		(property "Value" "Faston -> + terminal"
 			(at 0 3.2 90)
 			(layer "F.Fab")
 			(uuid "1b16e5fa-ab8e-4621-a273-270cdd6ddb9f")
@@ -13803,7 +13803,7 @@
 				)
 			)
 		)
-		(property "Nota" "Hacia el borne + (rojo). Faston 6,3 mm, 2 patillas (plano WI05-1-028 A3)"
+		(property "Note" "To the + terminal (red). 6.3 mm Faston, 2 pins (drawing WI05-1-028 A3)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -14027,7 +14027,7 @@
 				)
 			)
 		)
-		(property "Motivo" "Desacopla el ruido del buck del raíl compartido con el cargador IP6525S"
+		(property "Reason" "Keeps the buck's noise off the rail shared with the IP6525S charger"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -14209,7 +14209,7 @@
 				)
 			)
 		)
-		(property "Nota" "DRV_IN alto (3,3 V) -> DRV_N bajo. Con ALERT activo DRV_IN ~0,3 V < VGS(th) mín."
+		(property "Note" "DRV_IN high (3.3 V) -> DRV_N low. With ALERT active DRV_IN ~0.3 V < VGS(th) min."
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -14594,7 +14594,7 @@
 				)
 			)
 		)
-		(property "Nota" "No montar (abaratado 2026-11-18): raíl interno, basta F1 y el JST con guía. Huella conservada: TVS 15 V, con polaridad invertida conduciría y dispararía F1"
+		(property "Note" "Not fitted (cost reduction 2026-11-18): internal rail, F1 and the keyed JST are enough. Footprint kept: 15 V TVS, with reversed polarity it would conduct and trip F1"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -14918,7 +14918,7 @@
 				)
 			)
 		)
-		(property "Nota" "No montar: USB interno, solo para desarrollo. Las pistas D+/D- pasan por sus pads"
+		(property "Note" "Not fitted: internal USB, development only. The D+/D- traces run through its pads"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -15418,7 +15418,7 @@
 				)
 			)
 		)
-		(property "Value" "Soporte"
+		(property "Value" "Standoff"
 			(at 0 4.15 0)
 			(layer "F.Fab")
 			(uuid "b4d710e6-f2d6-4b54-a1c9-2a9d5be4da03")
@@ -15579,7 +15579,7 @@
 				)
 			)
 		)
-		(property "Nota" "Apagado ~0,2-0,5 us: limita L*di/dt en el cableado"
+		(property "Note" "Turn-off ~0.2-0.5 us: limits L*di/dt in the wiring"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -15753,7 +15753,7 @@
 				)
 			)
 		)
-		(property "Nota" "TVS 33 V en el borne +"
+		(property "Note" "33 V TVS on the + terminal"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -16130,7 +16130,7 @@
 				)
 			)
 		)
-		(property "Value" "- placa potencia"
+		(property "Value" "- power board"
 			(at 0 3.2 90)
 			(layer "F.Fab")
 			(uuid "0649bf15-6240-480d-b1fd-68466a2ca247")
@@ -16163,7 +16163,7 @@
 				)
 			)
 		)
-		(property "Nota" "Negativo desde la placa de potencia (masa de la fuente). Faston 6,3 mm, 2 patillas (plano WI05-1-028 A3)"
+		(property "Note" "Negative from the power board (supply ground). 6.3 mm Faston, 2 pins (drawing WI05-1-028 A3)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -16355,7 +16355,7 @@
 				)
 			)
 		)
-		(property "Nota" "Recorta la sobretensión de OUT_N al cortar cargas inductivas y, en directa, limita OUT_N a -0,7 V (evita que MOS_S baje y encienda los MOSFET)"
+		(property "Note" "Clamps the OUT_N overvoltage when cutting inductive loads and, forward biased, limits OUT_N to -0.7 V (keeps MOS_S from dropping and turning the MOSFETs on)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -16679,7 +16679,7 @@
 				)
 			)
 		)
-		(property "Nota" "Descarga la puerta de Q1/Q2 (apagado < 1 us)"
+		(property "Note" "Discharges the Q1/Q2 gate (turn-off < 1 us)"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -17242,7 +17242,7 @@
 				)
 			)
 		)
-		(property "Nota" "AND de diodo: GATE_EN alto solo llega al driver si INA_ALERT está alto"
+		(property "Note" "Diode AND: a high GATE_EN only reaches the driver if INA_ALERT is high"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -17436,7 +17436,7 @@
 				)
 			)
 		)
-		(property "MPN" "Diodes AP63300WU-7 (3 A, 500 kHz, PFM con poca carga). Mismo chip y divisor que el AP63301 (PWM forzado), sin stock en DigiKey el 2026-11-18"
+		(property "MPN" "Diodes AP63300WU-7 (3 A, 500 kHz, PFM at light load). Same chip and divider as the AP63301 (forced PWM), out of stock at DigiKey on 2026-11-18"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -18090,7 +18090,7 @@
 				)
 			)
 		)
-		(property "Nota" "Puerta-surtidor: MOSFET apagados sin excitación. 100k frente a R13 4k7: VGS ~11,5 V"
+		(property "Note" "Gate-source: MOSFETs off when not driven. 100k against R13 4k7: VGS ~11.5 V"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -18277,7 +18277,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Nota" "1 V (no usar) / 2 S = RX MS51, ICP_CLK (P0.2) / 3 G = negativo de salida / 4 D = TX MS51, ICP_DAT (P1.6) / 5 R = nRESET (P2.0). Tira hembra 2,54 mm que se enchufa en los pines del display (placas en paralelo). Solo conexión eléctrica: fijar la placa con M3 + separadores. OJO: verificar el orden de pines en el layout (cara de montaje)"
+		(property "Note" "1 V (do not use) / 2 S = MS51 RX, ICP_CLK (P0.2) / 3 G = output negative / 4 D = MS51 TX, ICP_DAT (P1.6) / 5 R = nRESET (P2.0). 2.54 mm female strip that plugs onto the pins of the display board (boards in parallel). Electrical connection only: fix the board with M3 + standoffs. CAREFUL: check the pin order in the layout (mounting side)"
 			(at 0 0 90)
 			(layer "B.SilkS")
 			(hide yes)
