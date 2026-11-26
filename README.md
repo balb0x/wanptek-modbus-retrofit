@@ -1,4 +1,19 @@
+<div align="center">
+
+<img src="docs/assets/img/logo.svg" alt="Wanptek Modbus Retrofit logo" height="220" />
+
 # Wanptek Modbus Retrofit
+
+**Unlocking the hidden serial port of a bench power supply**
+
+[![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
+[![License: CC BY-SA 4.0](https://img.shields.io/badge/hardware%20%26%20docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-hardware-docs.md)
+[![Modbus-RTU](https://img.shields.io/badge/protocol-Modbus--RTU-orange.svg)](firmware/patch)
+[![MCU](https://img.shields.io/badge/MCU-Nuvoton%20MS51%20(8051)-informational.svg)](firmware/analysis)
+[![KiCad 10](https://img.shields.io/badge/KiCad-10-green.svg)](hardware)
+[![AI-assisted](https://img.shields.io/badge/AI--assisted-Claude%20Code-d97757.svg)](https://claude.com/claude-code)
+
+</div>
 
 I bought a **Wanptek APS3010** (30 V / 10 A) bench power supply because it was said to have a hidden serial port for PC control. The port turned out to be dead: the firmware never enables it. This repo is how I unlocked it, by reverse engineering the firmware and patching a Modbus-RTU slave into it. It most likely works on WPS3010 units with the same 5-pin `V S G D R` port too (not tested yet). After that comes a custom internal board (Wi-Fi, web UI, fast measurement, hardware cut-off) and, as a plan, an MCP server on that board so Claude Code can drive the supply directly.
 

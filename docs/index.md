@@ -4,6 +4,8 @@ title: Getting the serial port of a Wanptek APS3010 to work
 description: I bought this supply for its hidden serial port, and the port turned out to be dead. I dumped the firmware, found out why, patched Modbus support into it, and then kept going.
 ---
 
+<p class="logo"><img src="assets/img/logo.svg" alt="Wanptek Modbus Retrofit logo" width="360"></p>
+
 # Getting the serial port of a Wanptek APS3010 to work
 {: .no_toc }
 

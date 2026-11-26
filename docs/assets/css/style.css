@@ -105,3 +105,7 @@ blockquote.warning { background: var(--warn-bg); border-left-color: var(--warn-b
 .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .gallery img { margin: 0; }
 @media (max-width: 640px) { .gallery { grid-template-columns: 1fr; } h1 { font-size: 1.7rem; } }
+
+/* logo above the title */
+p.logo { text-align: center; margin: 1.5rem 0 0.5rem; }
+p.logo img { max-width: 100%; height: auto; }
