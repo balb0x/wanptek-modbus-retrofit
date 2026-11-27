@@ -18,23 +18,23 @@ description: I bought this supply for its hidden serial port, and the port turne
 
 ## Short version
 
-I wanted a bench supply I could control from the computer, and I picked the Wanptek APS3010 (30 V, 10 A) for one reason: in several places online I'd read that it has a hidden communication port inside. The setup menu lets you pick a slave ID and a baud rate, and Wanptek even publishes a Modbus protocol for it. It looked like a cheap supply with PC control for free.
+I wanted a bench supply I could control from the computer. I went for the Wanptek APS3010 (30 V, 10 A) because I'd read in a few places that it has a hidden communication port inside. The setup menu asks for a slave ID and a baud rate, and Wanptek even publishes a Modbus protocol for it, so it looked like PC control for free on a cheap supply.
 
-It wasn't that easy. The port is there, but mine never replied to anything. It turns out the firmware simply doesn't have any serial code: the menu saves your settings and nothing ever uses them. So I had to find my own way to unlock it. The microcontroller (a Nuvoton MS51, which is an 8051) wasn't read-protected, so I dumped it with an ESP32, figured out how it works, and added a small Modbus implementation in the empty part of the flash. The original code and the factory calibration are left as they were. Now the supply answers and I can control it from the PC.
+Mine never answered. After a lot of probing I dumped the firmware and found out why: there's no serial code in it at all. The menu saves your ID and baud rate and then nothing reads them.
 
-Once that worked, I kept going. I designed a custom board that goes inside the supply and adds Wi-Fi, a web interface, much faster current measurement and a hardware cut-off. And along the way came one more idea: putting an MCP server on that board, so Claude Code can drive the supply directly.
+The microcontroller is a Nuvoton MS51 (an 8051) and it wasn't read-protected. I read it out with an ESP32, worked out how the firmware does things, and added a small Modbus slave in the empty part of the flash. The original code and the factory calibration are untouched. The supply now answers over the serial port and I can drive it from the PC.
 
-I've only tested this on my APS3010, but the **WPS3010 units with the same 5-pin port** most likely use the same board and firmware, so the fix should work there too. If you try it on one, I'd love to hear how it went.
+After that I got a bit carried away. There's now a custom board design that sits inside the supply and adds Wi-Fi, a web page, much faster current measurement and a hardware cut-off, plus a plan to run an MCP server on it so Claude Code can drive the supply.
 
-One note before going on: this repo doesn't include Wanptek's firmware. There's no dump and no patched image, only the source of the patch and a script that applies it to your own dump (after checking that the bytes it replaces are the ones it expects).
+I've only tested my APS3010. The **WPS3010 with the same 5-pin port** is very likely the same board and firmware, so it should work there too. If you try it, let me know.
 
-The whole project was AI-assisted: I worked through it with Claude Code, Anthropic's coding agent. There's a section at the end about how that went.
+Two notes before I start. This repo doesn't contain Wanptek's firmware: no dump, no patched image. You get the patch source and a script that applies it to your own dump, after checking that the bytes it replaces are the ones it expects. And I did the whole project with Claude Code, Anthropic's coding agent; there's a section about that at the end.
 
 ## The menu that promises too much
 
-I didn't stumble on the port by accident. It was the reason I bought this model: I'd seen it mentioned in different places online as a supply with a hidden serial port that you could use to control it from a computer. On paper, everything pointed that way.
+The port wasn't a lucky find, it's the reason I bought this model. On paper it all added up.
 
-The APS3010 is a normal single-channel bench supply. It has two displays, two knobs, an OUTPUT button and a USB charging port on the front. If you hold OUTPUT for 5 seconds you get a setup menu:
+The APS3010 is an ordinary single-channel supply: two displays, two knobs, an OUTPUT button and a USB charging port on the front. Hold OUTPUT for 5 seconds and you get a setup menu:
 
 | # | Option |
 |---|---|
@@ -45,21 +45,15 @@ The APS3010 is a normal single-channel bench supply. It has two displays, two kn
 | 5 | Baud rate (2400 / 4800 / 9600 / 19200) |
 | 6 | Byte order for V/I values |
 
-Options 1, 5 and 6 only make sense if you can talk to the supply from a computer. Wanptek has a document called "PC Console 4.1" that describes the protocol: Modbus-RTU at 8N1, with function `0x03` to read registers, `0x10` to write them, and `0x01`/`0x05` for coils. Registers 0 to 7 give you the status words, the measured voltage and current, the setpoints and the limits. Writes use a separate, smaller register map (control word, voltage and current).
+Options 1, 5 and 6 are pointless unless something talks to the supply. Wanptek's "PC Console 4.1" document describes the protocol: Modbus-RTU, 8N1, function `0x03` to read registers, `0x10` to write them, `0x01`/`0x05` for coils. Registers 0 to 7 hold two status words, measured voltage and current, the setpoints and the limits. Writes go to a different, smaller map (control word, voltage, current).
 
-The back panel has no connector, though. So the first question was where the port is.
+But there's no connector on the back panel. So, where's the port?
 
 ## Looking inside
 
-There are two boards inside. One is the power stage. The other one holds the display and the control logic, and has three chips worth mentioning:
+There are two boards, the power stage and a display/control board. On the second one you find a Nuvoton MS51FB9AE (8051 core, 16 KB of flash), a TM1629C that drives the 7-segment displays and reads the buttons, and an Injoinic IP6525S for fast charging on the front USB port. That USB port only negotiates charging; there's no data on it.
 
-| Chip | What it does |
-|---|---|
-| Nuvoton MS51FB9AE | The microcontroller. 8051 core, 16 KB of flash |
-| TM1629C | Drives the 7-segment displays and reads the buttons |
-| Injoinic IP6525S | Fast charging for the front USB port. It only negotiates charging, there's no data there |
-
-On the back of that board there's a 5-pin header marked `V S G D R` (J3 in the photo). That's the standard Nuvoton programming (ICP) header. Looking at the MS51 datasheet, the clock and data pins of ICP are the same physical pins as UART1:
+On the back of the board there's a 5-pin header marked `V S G D R` (J3 in the photo above). It's the usual Nuvoton ICP programming header, and on the MS51 the ICP clock and data pins are the same physical pins as UART1:
 
 | Pin | When programming | When running | MCU pin |
 |---|---|---|---|
@@ -69,64 +63,55 @@ On the back of that board there's a 5-pin header marked `V S G D R` (J3 in the p
 | D | ICP data | UART1 TX | P1.6 |
 | R | Reset | | P2.0 |
 
-The other UART (UART0) is already used to drive the TM1629C, so if the supply talks Modbus at all, it has to be on S and D. Makes sense: one header for factory programming and for the PC connection.
+UART0 is already taken by the TM1629C, so if the supply speaks Modbus anywhere, it's on S and D. One header for factory programming and for the PC link. Sensible.
 
 > **Careful:** G is connected to the negative output terminal. If you plug a USB adapter into a PC, the supply's output ends up grounded through the PC. Keep that in mind if you also have a scope connected. And don't use an RS-232 adapter on this header, ±12 V will kill the MCU.
 {: .warning}
 
 ## Nothing comes back
 
-I set the supply to ID 0 and 2400 bps (the defaults according to the PDF), connected a 3.3 V USB-TTL adapter to S and D with a 1 kΩ resistor in series on TX, and sent a read request:
+I set ID 0 and 2400 bps (the defaults according to the PDF), hooked a 3.3 V USB-TTL adapter to S and D with 1 kΩ in series on TX, and sent a read:
 
 ```text
 00 03 00 00 00 08 45 DD      read 8 registers from slave 0
 ```
 
-No answer. So I started ruling things out. The adapter worked fine in loopback. S and D go straight to the UART1 pins of the MS51. Both lines sit high at idle and S has a pull-up, which is what you'd expect from an idle UART. In standard Modbus, ID 0 is broadcast and slaves don't reply to it, so I tried other IDs too.
+Nothing. The adapter passed a loopback test. S and D go straight to the UART1 pins on the MS51. Both lines idle high and S has a pull-up, as you'd expect. ID 0 is broadcast in standard Modbus and slaves don't reply to it, so I tried other IDs. Still nothing.
 
-Then I got a bit more systematic. [`wanptek_probe.py`]({{ site.github.repository_url }}/blob/main/tools/wanptek_probe.py) tries the four baud rates, every ID from 0 to 31, and both ways round for TX and RX. [`wanptek_scan2.py`]({{ site.github.repository_url }}/blob/main/tools/wanptek_scan2.py) goes further, from 1200 to 115200 bps, with and without parity, just listening or sending Modbus and ASCII requests. Not a single byte came back.
+So I wrote scripts. [`wanptek_probe.py`]({{ site.github.repository_url }}/blob/main/tools/wanptek_probe.py) goes through the four baud rates, IDs 0 to 31, with TX and RX both ways round. [`wanptek_scan2.py`]({{ site.github.repository_url }}/blob/main/tools/wanptek_scan2.py) sweeps 1200 to 115200 bps, with and without parity, either listening or sending Modbus and ASCII requests. Not one byte back.
 
-Next to the header there's also a small part (D2) between S and GND that looks like an LED. It never lit up, whatever I sent.
+There's also a small part next to the header (D2), between S and GND, that looks like an LED. It never lit up either.
 
-At some point I came across some comments under a YouTube video saying that the supplies with the 5-pin port come with communication disabled in the firmware, even though the menu still shows the options. That matched what I was seeing, but I wanted to check for myself. And if it was true, I wanted to see whether I could turn it on anyway.
+Then I found some YouTube comments saying the 5-pin units ship with communication disabled in the firmware, even though the menu still shows the options. That fit, but I wanted to see it for myself, and if it was true, whether I could switch it on.
 
 ## Dumping the firmware
 
-The ICP protocol uses three lines: clock, data and reset. Those are the S, D and R pins on the header. Nuvoton sells a programmer for it (the Nu-Link), but there's an open-source project, [NuMicro-8051-prog](https://github.com/nikitalita/NuMicro-8051-prog), that does the same with an Arduino plus a Python script on the PC.
+ICP needs three lines, clock, data and reset, which are S, D and R on the header. Nuvoton's programmer is the Nu-Link. I didn't have one, but there's an open-source project, [NuMicro-8051-prog](https://github.com/nikitalita/NuMicro-8051-prog), that does the job with an Arduino and a Python script, and I had an ESP32 in a drawer, so I ported the sketch to it. My changes are in [`firmware/icp-esp32/`]({{ site.github.repository_url }}/tree/main/firmware/icp-esp32). Wiring: GPIO25 to D, GPIO26 to S, GPIO27 to R, and GND to G. Both sides are 3.3 V, so no level shifter.
 
-I didn't have a Nu-Link, but I had an ESP32 lying around, so I ported the Arduino sketch to it. The changes are in [`firmware/icp-esp32/`]({{ site.github.repository_url }}/tree/main/firmware/icp-esp32). The wiring is:
-
-| ESP32 | Header |
-|---|---|
-| GPIO25 | D |
-| GPIO26 | S |
-| GPIO27 | R |
-| GND | G |
-
-Both run at 3.3 V, so no level shifter is needed. With the supply unplugged from the mains, I only used the read commands:
+With the supply unplugged from the mains, I only ran the read commands:
 
 ```text
 python -m nuvoprogpy.nuvoispy -p COMx -u              # chip ID and config
 python -m nuvoprogpy.nuvoispy -p COMx -r dump.bin     # read the flash
 ```
 
-The chip reported ID `0x4B21` (MS51FB9AE) and config bytes `FF FF FF FF FF`, which means the lock bit wasn't set. A lot of products lock the flash so nobody can read it back. This one didn't, and that's what made everything else possible.
+Chip ID `0x4B21` (MS51FB9AE), config bytes `FF FF FF FF FF`: the lock bit wasn't set. Lots of products lock the flash so it can't be read back. This one didn't, and none of the rest would have been possible otherwise.
 
-I read it twice to be safe. The two dumps were identical except for 8 bytes near the end of the flash, which turned out to be a small area where the firmware logs each power-up.
+I read it twice. The dumps matched except for 8 bytes near the end of flash, which turned out to be a small area where the firmware logs each power-up.
 
-I want to stress this: the programming tool can also erase, write and lock the chip, and on a chip that holds the only copy of your factory calibration, all of that is irreversible. I didn't touch any of those options until I had two good copies of the dump and the patch had been tested in a simulator.
+The same tool can also erase, write and lock the chip. On a chip that holds the only copy of your factory calibration, every one of those is a one-way trip. I kept away from them until I had two good dumps and a patch that had passed in a simulator.
 
 ## Reading the code
 
 ### Disassembling
 
-If you disassemble an 8051 image from start to end, you get a lot of garbage, because data tables get decoded as instructions. So I wrote a small disassembler, [`dis51.py`]({{ site.github.repository_url }}/blob/main/firmware/analysis/dis51.py), that starts at the reset and interrupt vectors and follows the jumps and calls, so it only decodes real code.
+A straight disassembly of an 8051 image from start to end is full of garbage, because data tables get decoded as instructions. I ended up with a small disassembler, [`dis51.py`]({{ site.github.repository_url }}/blob/main/firmware/analysis/dis51.py), that starts at the reset and interrupt vectors and follows jumps and calls, so it only decodes code that actually runs.
 
-A few library routines showed up straight away, like `?C?CCASE`, which is what Keil's C compiler uses for `switch` statements. So the firmware was written in C with Keil C51.
+Some library routines turned up right away, like `?C?CCASE`, which Keil's C compiler uses for `switch`. So: C, compiled with Keil C51.
 
 ![Flash map and patch hooks](assets/img/flash-map.svg)
 
-The flash layout looks like this:
+The flash layout:
 
 | Range | Contents |
 |---|---|
@@ -138,40 +123,33 @@ The flash layout looks like this:
 
 ### There is no serial code
 
-This part was quick. No instruction in the whole firmware touches the UART registers, neither UART0 nor UART1, and neither does anything touch UART1's baud rate timer. I also searched the raw bytes for those register addresses and found nothing.
+Not a single instruction touches the UART registers, for either UART, or the timer UART1 uses for its baud rate. I also searched the raw bytes for those register addresses. Nothing.
 
-Pin P1.6 (the D pin, UART1 TX) is never configured or used. It stays in its default state, weakly pulled high, which is why it measured high.
+P1.6 (pin D, UART1 TX) is never configured. It stays in its reset state, weakly pulled high, which explains why I measured it high.
 
-Only two interrupts are used, reset and Timer2. In fact, the main loop starts at `0x002E`, right on top of where the other interrupt vectors would go, including the UART1 one at `0x007B`.
+Only two interrupts are used, reset and Timer2. The main loop actually starts at `0x002E`, right where the other vectors would live, UART1's at `0x007B` included.
 
-So the comments were right, at least for my unit. The port is there in hardware but the firmware never turns it on. The menu stores the ID and baud rate you choose, and nothing ever reads them. The feature I bought the supply for simply wasn't there, so if I wanted it, I'd have to add it myself.
+So the YouTube comments were right, at least for my unit. The hardware is there, the firmware never uses it, and the ID and baud rate you pick in the menu are stored and never read.
 
 ### What pin S is really for
 
-Pin S (P0.2) is used, just not as a UART. The Timer2 interrupt runs every 200 µs and checks the pin once every five times, so once per millisecond. A routine at `0x0500` measures how long the line stays low:
+P0.2 (pin S) is used, just not as a UART. The Timer2 interrupt fires every 200 µs and samples the pin on every fifth run, so once a millisecond. A routine at `0x0500` times how long the line stays low. 6 to 9 ms is the start of a frame, 2 ms or less is a 0 bit, 3 to 5 ms is a 1 bit, and 10 ms or more is ignored.
 
-| Low for | Means |
-|---|---|
-| 6 to 9 ms | Start of a frame |
-| 2 ms or less | Bit 0 |
-| 3 to 5 ms | Bit 1 |
-| 10 ms or more | Ignored |
+A frame is 3 bytes and is only accepted if they add up to zero mod 256. The first byte is a command, the second a step (±1, ±10, ±100 or ±1000).
 
-Each frame is 3 bytes. It's only accepted if the three bytes add up to zero (mod 256). The first byte is a command and the second one is a step size (±1, ±10, ±100 or ±1000).
-
-The commands adjust the offsets and gains of the outputs, set the output to fixed test points (30 V at 0.5 A, or 5 V at 10 A, for example), take readings from the ADC, calculate new gains and save everything to flash. In short, it's the factory calibration protocol. It only receives, and it's meant to be used by a test rig with a reference meter. Interesting to read, but a good way to ruin your calibration if you mess with it.
+The commands nudge the output offsets and gains, jump to fixed test points (30 V at 0.5 A, 5 V at 10 A and so on), take ADC readings, compute new gains and write it all to flash. It's the factory calibration protocol, receive-only, meant for a test rig with a reference meter. Fun to read, and an easy way to wreck your calibration if you play with it.
 
 ### Finding the variables
 
-To add Modbus without rewriting the firmware, the patch needs to change the same variables as the front panel and call the same routines. Here's how I found them.
+The patch shouldn't rewrite anything; it should poke the same variables the front panel does and call the same routines. That meant finding them.
 
-The front panel won't go above 31.00 V or 10.200 A. If you search the code for `3100` (`0x0C1C`) and `10200` (`0x27D8`), you land in a single routine at `0x1DBE` that limits two 16-bit values. Those two values are the voltage and current setpoints, at `0x08:09` (in 10 mV steps) and `0x0A:0B` (in mA).
+The front panel stops at 31.00 V and 10.200 A. Searching the code for `3100` (`0x0C1C`) and `10200` (`0x27D8`) lands in one routine, at `0x1DBE`, that clamps two 16-bit values. Those are the voltage setpoint at `0x08:09` (10 mV steps) and the current setpoint at `0x0A:0B` (mA).
 
-The knob handlers at `0x1704` and `0x17CA` add 1, 10, 100 or 1000 to those same addresses, which confirmed it. After changing a setpoint they always call `0x1DBE` and then `0x1372`. That second routine turns the setpoints into the two PWM signals that set the output voltage and current, using values from the calibration area.
+The knob handlers at `0x1704` and `0x17CA` add 1, 10, 100 or 1000 to those same addresses, so that checked out. After each change they call `0x1DBE` and then `0x1372`, which turns the setpoints into the two PWM signals for voltage and current, using values from the calibration area.
 
-The measurements come from the ADC, which is read inside the Timer2 interrupt (1024 samples per channel). A routine at `0x0AC9` applies the calibration and stores the measured voltage at `0x6A:6B` and the measured current at `0x6E:6F`.
+Measurements come from the ADC, read inside the Timer2 interrupt (1024 samples per channel). A routine at `0x0AC9` applies calibration and stores voltage at `0x6A:6B` and current at `0x6E:6F`.
 
-The menu was easy to follow because each option has its own little handler. The ID goes in `0x0D`, the baud rate index in `0x11`, the byte order is bit `0x20.4`, and `0x10` says whether you're in the menu or not. The OUTPUT button toggles bit `0x20.6`, through the routine at `0x1FD1`.
+The menu was easy because every option has its own little handler: ID in `0x0D`, baud rate index in `0x11`, byte order in bit `0x20.4`, and `0x10` tells you whether the menu is open. The OUTPUT button flips bit `0x20.6` via the routine at `0x1FD1`.
 
 | Address | What it is |
 |---|---|
@@ -186,17 +164,17 @@ The menu was easy to follow because each option has its own little handler. The 
 | `0x11` | Baud rate index (menu option 5) |
 | `0x10` | Menu open if 4 or more |
 
-One last detail that shaped the patch: the internal RAM is basically full, but the chip has 768 bytes of extra RAM (XRAM) that the firmware never uses.
+Internal RAM is practically full. The chip also has 768 bytes of XRAM, though, and the firmware never touches it, which turned out to matter for the patch.
 
 ## Adding Modbus
 
 ### Patching instead of rewriting
 
-Since the chip isn't locked, I could have written my own firmware from scratch. But then I'd have to redo the display, the buttons, the regulation, and especially the calibration, which is stored in the original firmware's own format. Patching keeps all of that, and 6 KB of free flash is more than enough for a Modbus slave.
+With the chip unlocked I could have written a whole new firmware. Then I'd also have had to redo the display, the buttons, the regulation and above all the calibration, which is stored in the original firmware's own format. Patching keeps all that for free, and 6 KB of free flash is plenty for a Modbus slave.
 
 ### Four small hooks
 
-The patch is written in 8051 assembly ([`modbus_patch.asm`]({{ site.github.repository_url }}/blob/main/firmware/patch/modbus_patch.asm), assembled with SDCC) and takes about 930 bytes starting at `0x2100`. To connect it to the original code, I replaced four instructions of 3 bytes each:
+The patch is 8051 assembly ([`modbus_patch.asm`]({{ site.github.repository_url }}/blob/main/firmware/patch/modbus_patch.asm), assembled with SDCC), about 930 bytes starting at `0x2100`. It hooks into the original code by replacing four 3-byte instructions:
 
 | Address | Before | After | Why |
 |---|---|---|---|
@@ -205,38 +183,38 @@ The patch is written in 8051 assembly ([`modbus_patch.asm`]({{ site.github.repos
 | `0x0109` | `LJMP 0x0034` | `LJMP main_patch` | End of the main loop: process a complete message, then continue |
 | `0x0500` | `JNB P0.2, …` | `LJMP 0x0580` | Skip the calibration decoder, since P0.2 is now the UART input |
 
-The first three new routines finish by doing exactly what the replaced instruction did, so the original code carries on as if nothing happened. The fourth one just skips the calibration decoder.
+The first three end by doing whatever the instruction they replaced used to do, so the original code doesn't notice. The fourth just jumps over the calibration decoder.
 
 ### How it works
 
-I didn't add a new interrupt. The UART is checked from the Timer2 interrupt that already exists. At 19200 bps a byte takes about 520 µs, so checking every 200 µs is plenty. The same timer measures the gaps between bytes: in Modbus-RTU, a silence of 3.5 characters marks the end of a message.
+There's no new interrupt. The UART gets checked from the existing Timer2 interrupt. At 19200 bps a byte takes about 520 µs, so polling every 200 µs is enough, and the same timer measures the gaps between bytes (in Modbus-RTU, 3.5 characters of silence ends a message).
 
-The receive and transmit buffers go in the unused XRAM, so there's no chance of overwriting the firmware's variables.
+Receive and transmit buffers live in the unused XRAM, well away from the firmware's own variables.
 
-Messages are processed in the main loop, not in the interrupt. When you write a new voltage or current, the patch puts it at `0x08–0x0B` and calls the same two routines the knobs use, the limit check (`0x1DBE`) and the PWM update (`0x1372`). Turning the output on or off goes through the same routine as the OUTPUT button. So the limits are enforced by the original code, exactly as if you'd turned the knob.
+Messages are handled in the main loop, not in the interrupt. A new voltage or current goes into `0x08–0x0B`, followed by the same two calls the knobs make: the clamp at `0x1DBE` and the PWM update at `0x1372`. Output on/off goes through the OUTPUT button's routine. That way the original code enforces its own limits, as if you'd turned the knob yourself.
 
-The menu settings finally do something. The patch uses the ID, baud rate and byte order you set on the front panel. If the menu is open, write requests get rejected with a "busy" error, so the front panel always wins.
+And the menu settings finally do something: the patch uses the ID, baud rate and byte order from the front panel. While the menu is open, writes are rejected with a "busy" error, so the front panel has priority.
 
-It supports reading registers (`0x03`), writing them (`0x10`), reading coils (`0x01`) and writing the output coil (`0x05`). Anything else gets the standard Modbus error reply.
+Supported functions are read registers (`0x03`), write registers (`0x10`), read coils (`0x01`) and write the output coil (`0x05`). Anything else gets a standard Modbus exception.
 
 ### Before flashing
 
-[`build_image.py`]({{ site.github.repository_url }}/blob/main/firmware/patch/build_image.py) combines your dump with the patch to make the file you flash. It stops with an error if the dump isn't 16 KB, if the space for the patch isn't empty, if the four hook locations don't contain exactly the expected bytes (which would mean a different firmware version), or if anything else would change.
+[`build_image.py`]({{ site.github.repository_url }}/blob/main/firmware/patch/build_image.py) merges your dump and the patch into the image you flash. It refuses to build if the dump isn't 16 KB, if the patch area isn't empty, if the four hook locations don't hold exactly the expected bytes (meaning a different firmware version), or if anything else would change.
 
-I also ran the patched firmware in s51, the 8051 simulator that comes with SDCC. [`test_sim.py`]({{ site.github.repository_url }}/blob/main/firmware/patch/test_sim.py) feeds it Modbus messages and checks every reply and the resulting memory. It covers reads, writes, the voltage limit, coils, bad CRCs, other IDs, invalid addresses, the "busy" case and both byte orders, 22 tests in total. `isr_test.py` checks the receive and transmit code in the interrupt with 7 more. All of them pass.
+I also ran the patched image in s51, the 8051 simulator that ships with SDCC. [`test_sim.py`]({{ site.github.repository_url }}/blob/main/firmware/patch/test_sim.py) sends it Modbus messages and checks each reply and the memory afterwards: reads, writes, the voltage limit, coils, bad CRCs, other IDs, invalid addresses, the "busy" case and both byte orders, 22 tests. `isr_test.py` adds 7 more for the receive and transmit code in the interrupt. All pass.
 
 ## It talks
 
-With two copies of the dump saved and all tests passing, I flashed the patched firmware, connected the same USB adapter and sent the same message as the first day:
+Two dumps saved, all tests green. I flashed the patched firmware, plugged in the same adapter and sent the same message as on day one:
 
 ```text
 → 00 03 00 00 00 08 45 DD
 ← 00 03 10  …16 bytes of data…  CRC
 ```
 
-This time it answered, with status, measured voltage and current, setpoints and limits.
+Status, measured voltage and current, setpoints, limits. It finally answered.
 
-[`wanptek_ctl.py`]({{ site.github.repository_url }}/blob/main/tools/wanptek_ctl.py) is a small command-line tool to control the supply. The commands are in Spanish (`leer` means read, `rampa` means ramp):
+To use it I wrote [`wanptek_ctl.py`]({{ site.github.repository_url }}/blob/main/tools/wanptek_ctl.py), a small command-line tool. The commands are in Spanish (`leer` is read, `rampa` is ramp):
 
 ```text
 python wanptek_ctl.py COM5 leer                   # status, readings, setpoints, limits
@@ -245,48 +223,43 @@ python wanptek_ctl.py COM5 monitor -t 1 --csv log.csv
 python wanptek_ctl.py COM5 rampa 0 12 0.5 -t 2 --csv ramp.csv
 ```
 
-It works out the byte order by itself from the status register. This ramp was done entirely over Modbus at 2400 bps, changing the voltage every 2 seconds and reading it back:
+It figures out the byte order from the status register. Here's a ramp done entirely over Modbus at 2400 bps, stepping the voltage every 2 seconds and reading it back:
 
 ![Voltage ramp driven over Modbus](assets/img/ramp.svg)
 
-Sometimes the reading lags one step behind. I think that's just the firmware averaging its measurements (1024 samples per channel), not a problem with the link.
+Now and then the reading lags a step behind. My guess is that's the firmware's averaging (1024 samples per channel) and not the link.
 
-A small detail about versions: the one I flashed and tested drives the TX pin as a normal push-pull output. The code in the repo is a second version that leaves that pin in the same mode the original firmware uses. That's the only difference. It builds to the exact same bytes every time and passes the tests, but I haven't flashed it yet.
+About versions: the one I flashed drives the TX pin push-pull. The code in the repo is a second version that leaves the pin in the mode the original firmware uses. That's the only change. It builds reproducibly and passes the tests, but I haven't flashed it yet.
 
 ## Does it work on other units?
 
-I've only tried my own APS3010. I'd expect the WPS3010 with the 5-pin `V S G D R` port to work too, since it most likely uses the same board and firmware. The build script is your safety net here: if your firmware is different in any of the places the patch touches, it refuses to build the image instead of producing something broken.
+I've only tried my own APS3010. The WPS3010 with the 5-pin `V S G D R` port is most likely the same board and firmware. If yours differs anywhere the patch touches, the build script won't produce an image, so you can't flash something broken by accident.
 
-If you try it, please open an issue and tell me the model, the board marking (mine says WT300-PCWU-PC1-NWT V1.1) and whether it worked.
+If you try it, open an issue with the model, the board marking (mine says WT300-PCWU-PC1-NWT V1.1) and whether it worked.
 
 ## Going further: a custom board
 
-With the port unlocked I had what I bought the supply for. But a USB cable hanging out of the front isn't great, and the supply's own readings are slow. So the next idea was a small custom board that goes inside the case and talks to the MS51 through the same header.
+At this point I had what I'd paid for. But a USB cable hanging out of the case isn't great, and the supply's own readings are slow. So I designed a small board that goes inside the case and talks to the MS51 through the same header.
 
 ![The custom board, 3D render](assets/img/board-iso.png)
 
-This is what it adds:
+An ESP32-S3 speaks Modbus to the supply over Wi-Fi, so there's no cable to the PC, and serves a web page with live graphs, CSV logging and automatic test profiles. An INA226 with a 2 mΩ shunt measures the output a lot faster than the supply does. Its alert pin directly drives a pair of MOSFETs on the negative output, so if the current goes over a limit the output is cut in hardware, even if the ESP32 has crashed.
 
-- **Wi-Fi.** An ESP32-S3 speaks Modbus to the supply, so there's no cable to the PC at all.
-- **A web interface.** Served by the ESP32 itself, with live graphs, logging to CSV and automatic test profiles.
-- **Fast measurement.** An INA226 with a 2 mΩ shunt measures the output much faster than the supply's own readings.
-- **A hardware cut-off.** A pair of MOSFETs on the negative output cut it off if the current goes over a limit, driven straight by the INA226's alert pin. It works even if the ESP32 has crashed.
-- **Reflashing the MS51.** The board is wired to the programming pins too, so it can update the patch from inside the supply.
-- **Clean power.** It runs from the supply's internal 12 V rail instead of the 3.3 V pin on the header, so the Wi-Fi doesn't add noise to the MS51.
+The board is also wired to the programming pins, so it can reflash the MS51 from inside the supply. It's powered from the supply's internal 12 V rail and not from the 3.3 V pin on the header; Wi-Fi current spikes on that pin would put noise on the MS51's supply, which is also its ADC reference.
 
-The board is 63 × 72.5 mm, two layers, and the parts come to about €30 per board. The KiCad files and the scripts that generate them are in [`hardware/`]({{ site.github.repository_url }}/tree/main/hardware). I haven't had it made yet.
+It's 63 × 72.5 mm, two layers, about €30 of parts per board. KiCad files and the scripts that generate them are in [`hardware/`]({{ site.github.repository_url }}/tree/main/hardware). I haven't ordered it yet.
 
 ## And then: an MCP server
 
-Since the whole project was done with Claude Code (more on that below), at some point the obvious question came up: why not let Claude Code talk to the supply directly?
+I'd been using Claude Code for the whole project, so at some point I wondered: why not let it talk to the supply directly?
 
-MCP (Model Context Protocol) is the standard way to give an AI agent access to tools. The plan is for the ESP32 to run its own MCP server over HTTP on the local network. Claude Code connects straight to it, with nothing to install or run on the PC. Then you can just ask for things like "set 12 V with a 1 A limit, turn it on, log the current for 30 seconds and tell me if it went into CC".
+MCP (Model Context Protocol) is how you give an AI agent tools. The idea is for the ESP32 to run its own MCP server over HTTP on the local network, so Claude Code connects straight to it with nothing to install on the PC. Then you can ask for something like "set 12 V with a 1 A limit, turn it on, log the current for 30 seconds and tell me if it went into CC".
 
-The tools would be simple: read the status, set voltage and current, turn the output on and off, run a ramp, and capture fast readings from the INA226.
+The tools would be basic: read status, set voltage and current, output on/off, run a ramp, and grab fast readings from the INA226.
 
-Letting an AI drive a 30 V / 10 A supply needs some care, so the safety rules live in the ESP32 firmware, not in the AI's good behaviour. The maximum voltage and current can only be changed from the web interface, and anything above them gets clipped. Turning the output on is marked as a destructive action, so the client asks before doing it. If the connection drops during a session, the output goes off. And the hardware cut-off works no matter what the software does.
+I don't want an AI's good manners to be the only thing between it and 30 V at 10 A, so the safety rules live in the ESP32 firmware. Maximum voltage and current can only be changed from the web page, and anything higher gets clipped. Turning the output on is flagged as a destructive action, so the client asks first. If the connection drops mid-session, the output goes off. And the hardware cut-off doesn't care what the software does.
 
-This is still a plan. The ESP32 firmware, MCP server included, comes after the board is built.
+All of this is still a plan; the ESP32 firmware comes after the board.
 
 ## Where things stand
 
@@ -302,26 +275,24 @@ This is still a plan. The ESP32 firmware, MCP server included, comes after the b
 
 ## What's in the repo
 
-| Folder | Contents |
-|---|---|
-| `tools/` | PC scripts: port probing, control tool, ramp plot |
-| `firmware/analysis/` | The disassembler and my notes on the original firmware |
-| `firmware/patch/` | Patch source, build script and tests |
-| `firmware/icp-esp32/` | Changes to use an ESP32 as the programmer |
-| `hardware/` | KiCad project for the custom board |
-| `docs/` | This page |
+- `tools/`: PC scripts (port probing, the control tool, the ramp plot)
+- `firmware/analysis/`: the disassembler and my notes on the original firmware
+- `firmware/patch/`: patch source, build script and tests
+- `firmware/icp-esp32/`: changes to use an ESP32 as the programmer
+- `hardware/`: KiCad project for the custom board
+- `docs/`: this page
 
-The code comments are mostly in Spanish, sorry about that. The code and the addresses should still be easy to follow.
+Most code comments are in Spanish, sorry. The code and addresses should still be easy to follow.
 
 ## How this was made
 
-I did this project together with Claude Code, an AI coding agent that runs in the terminal and can read files, run commands and write code. It was a real back and forth, not "write me a firmware patch" and done.
+I did this with Claude Code, an AI agent that runs in the terminal and can read files, run commands and write code. We went back and forth a lot; it wasn't a single "write me a firmware patch".
 
-The hands-on part was mine: opening the supply, measuring voltages and continuity, wiring the USB adapter and the ESP32, and deciding when to take the irreversible steps, like flashing the chip.
+The physical side was mine: opening the supply, measuring voltages and continuity, wiring the adapter and the ESP32, and deciding when to do the irreversible things like flashing the chip.
 
-Claude did most of the heavy lifting at the keyboard. It wrote the probing scripts and the disassembler, went through the disassembly with me to work out the variables and the calibration protocol, and wrote the Modbus patch in 8051 assembly along with its simulator tests. It also generated the KiCad schematic and layout of the custom board from Python scripts, and helped me write this page.
+Claude did most of the typing. It wrote the probing scripts and the disassembler, went through the disassembly with me to find the variables and the calibration protocol, and wrote the Modbus patch and its simulator tests. It also generated the KiCad schematic and layout from Python scripts, and helped with this page.
 
-What made it work was not trusting anything blindly. Every claim about the firmware was checked against the actual bytes in the dump. The patch had to pass the simulator tests and the build script's checks before it went anywhere near the chip, and the board had to pass KiCad's ERC and DRC after every change. It sped things up a lot, but the "check everything before touching the hardware" part stayed exactly the same.
+I didn't take anything it said on faith. Claims about the firmware were checked against the bytes in the dump, the patch had to pass the simulator tests and the build script before going near the chip, and the board had to pass ERC and DRC after every change. Same rule as always before touching hardware, just faster.
 
 > **Disclaimer:** you're working inside a mains-powered device and reprogramming a chip that holds your unit's calibration. Do it at your own risk. Always unplug the supply before touching the header, and keep your dump somewhere safe.
 {: .warning}
