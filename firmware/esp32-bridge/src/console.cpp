@@ -25,7 +25,7 @@ void help(Print &o) {
       "supply:  st | on | off | v <V> | i <A> | mon [n] | log | mbstat [reset] | poll <ms>\n"
       "cut-off: arm | disarm | rearm | trip <A>|off\n"
       "limits:  limit v <V>|off | limit i <A>|off | autoarm 0|1 | modbus <baud> <id>\n"
-      "Wi-Fi:   wifi [on|off] | wscan | ssid <name> | pass <password> | otapass <pw> | reboot | bye");
+      "Wi-Fi:   wifi [on|off] | wscan | ssid <name> | pass <password> | otapass <pw> | apitoken <token> | reboot | bye");
 }
 
 void report(Print &o, const char *err) { o.println(err ? String("error: ") + err : String("ok")); }
@@ -148,6 +148,11 @@ void handle(String line, Print &o) {
     if (arg.length() < 8) { o.println("use at least 8 characters"); return; }
     net::storeCredential("otapass", arg);
     o.println("OTA/console password stored (reboot if OTA was already running)");
+  } else if (cmd == "apitoken") {
+    if (arg.length() < 16) { o.println("use at least 16 characters"); return; }
+    net::storeCredential("apitoken", arg);
+    ev("API token changed");
+    o.println("API token stored");
   } else if (cmd == "reboot") {
     if (!ctl::otaAllowed()) { o.println("switch the supply output off first"); return; }
     o.println("rebooting");

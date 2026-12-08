@@ -589,3 +589,17 @@ Tested with the case closed (2026-12-08): on/off, CC at 0.5 A (INA 0.495–0.498
 Open issue: once, ~11 s after switching the output on, the Modbus link dropped (157 errors) and came back only after
 rebooting the ESP32 (the MS51 was fine). Not reproduced since; `mbstat` now tells timeouts from invalid replies.
 Earlier the link also dropped when fitting the metal cover; it works with the case closed now (fix to be noted).
+
+## Main firmware, layer 2 (2026-12-08): HTTP/JSON API
+
+`src/api.cpp` (endpoint list at the top of `api.h`). Reading (`/api/status`, `/api/events`, `GET /api/limits`) is
+open on the LAN; anything that changes state needs `Authorization: Bearer <token>` (≥ 16 chars, NVS key
+`apitoken`, constant-time compare, rejected attempts logged). The token lives in the gitignored
+`firmware/esp32-bridge/.env` (`WANPTEK_API_TOKEN`) and is stored on the board with
+`python tools/bridge_api.py install-token` (through the console). Client: `tools/bridge_api.py`.
+Error mapping: 400 bad request / out of range, 401 token, 409 tripped or refused, 503 no Modbus link.
+Tested 2026-12-08: auth (no token / wrong token → 401), 404, range check (`v 40` with a 5 V limit → 400),
+`rearm` when not tripped → 409, on/off and setpoints (CC 0.5 A: INA 0.496 A), trip at 0.3 A → `on` refused with
+409 until `rearm`, limits change. Seen on the way: switching on into a shorting cable at 0.5 A gives a turn-on
+peak of ~0.57 A (supply CC loop settling); closing the cut-off after a rearm gives ~0.84 A of capacitor discharge,
+hidden by the 30 ms trip blanking as intended.

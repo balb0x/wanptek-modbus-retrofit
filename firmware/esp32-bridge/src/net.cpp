@@ -6,6 +6,7 @@
 #include <WebServer.h>
 #include <WiFi.h>
 
+#include "api.h"
 #include "control.h"
 #include "events.h"
 #include "ina226.h"
@@ -45,44 +46,6 @@ rs.textContent=s.rssi+' dBm';up.textContent=Math.round(s.uptime)+' s';e.textCont
 const r=await (await fetch('/events?after='+seq)).json();for(const x of r.events){ev.textContent=
 '['+f(x.ms/1000,1)+'] '+x.text+'\n'+ev.textContent}seq=r.last}
 catch(x){e.textContent='sin conexión'}}setInterval(t,1000);t();</script></body></html>)HTML";
-
-void webStatus() {
-  ctl::Status st = ctl::status();
-  ina::Reading r = ina::read();
-  char b[420];
-  snprintf(b, sizeof b,
-           "{\"supply\":{\"link\":%s,\"on\":%s,\"cc\":%s,\"alarm\":%s,\"v\":%.2f,\"i\":%.3f,\"vset\":%.2f,"
-           "\"iset\":%.3f,\"vmax\":%.2f,\"imax\":%.3f,\"errors\":%lu},"
-           "\"ina\":{\"ok\":%s,\"vbus\":%.4f,\"i\":%.4f,\"peak\":%.3f},"
-           "\"arm\":\"%s\",\"gate\":%s,\"alert\":%s,\"trip\":%.2f,\"vlimit\":%.2f,\"ilimit\":%.3f,"
-           "\"rssi\":%d,\"uptime\":%.1f}",
-           st.s.link ? "true" : "false", st.s.on ? "true" : "false", st.s.cc ? "true" : "false",
-           st.s.alarm ? "true" : "false", st.s.v, st.s.i, st.s.vSet, st.s.iSet, st.s.vMax, st.s.iMax,
-           (unsigned long)st.s.errors, r.ok ? "true" : "false", r.vbus, r.current, r.peak,
-           ctl::armName(st.arm), st.gate ? "true" : "false", st.alert ? "true" : "false", settings.tripA,
-           settings.vLimit, settings.iLimit, WiFi.RSSI(), millis() / 1000.0);
-  server.send(200, "application/json", b);
-}
-
-void webEvents() {
-  uint32_t after = server.hasArg("after") ? server.arg("after").toInt() : 0;
-  String out = "{\"events\":[";
-  bool first = true;
-  struct Ctx { String *out; bool *first; } ctx{&out, &first};
-  uint32_t last = evEach(after, [](uint32_t seq, uint32_t ms, const char *text, void *p) {
-    Ctx &c = *static_cast<Ctx *>(p);
-    if (!*c.first) *c.out += ',';
-    *c.first = false;
-    *c.out += "{\"seq\":" + String(seq) + ",\"ms\":" + String(ms) + ",\"text\":\"";
-    for (const char *q = text; *q; q++) {
-      if (*q == '"' || *q == '\\') *c.out += '\\';
-      if ((uint8_t)*q >= 0x20) *c.out += *q;
-    }
-    *c.out += "\"}";
-  }, &ctx);
-  out += "],\"last\":" + String(last) + "}";
-  server.send(200, "application/json", out);
-}
 
 void otaSetup() {
   if (otaStarted) return;
@@ -135,8 +98,7 @@ void loop() {
   if (now && !up) {
     if (!webStarted) {
       server.on("/", [] { server.send_P(200, "text/html", PAGE); });
-      server.on("/status", webStatus);
-      server.on("/events", webEvents);
+      api::routes(server);
       server.begin();
       webStarted = true;
     }
