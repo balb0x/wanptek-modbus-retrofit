@@ -603,3 +603,17 @@ Tested 2026-12-08: auth (no token / wrong token → 401), 404, range check (`v 4
 409 until `rearm`, limits change. Seen on the way: switching on into a shorting cable at 0.5 A gives a turn-on
 peak of ~0.57 A (supply CC loop settling); closing the cut-off after a rearm gives ~0.84 A of capacitor discharge,
 hidden by the 30 ms trip blanking as intended.
+
+## Main firmware, layer 3 (2026-12-08): MCP server on the board
+
+`src/mcp.cpp`: Streamable HTTP at `POST /mcp`, stateless (no session id, GET/DELETE → 405), plain JSON
+responses, JSON-RPC `initialize` (echoes 2024-11-05 … 2025-11-25, otherwise 2025-06-18), `ping`, `tools/list`,
+`tools/call`; notifications and client responses → 202. Same Bearer token as the HTTP API; a browser `Origin`
+other than the board itself → 403 (DNS rebinding). Tools: get_status, get_limits, get_events, measure (INA226
+every ~2 ms for up to 10 s), set_setpoints, output_on (auto_off_s, default 300 s, 0 = never), output_off, rearm,
+run_ramp (≤ 60 steps, ≤ 30 s, output must already be ON, restores the setpoint). Destructive tools are annotated
+so the client asks for confirmation. Limits stay read-only over MCP.
+Tested 2026-12-08 with a JSON-RPC script: 401 without token, 403 with a foreign Origin, handshake, unknown
+method/tool errors, range check through the limits, measure at 0.5 A in CC (avg 0.4954 A, 415 samples/s),
+ramp 0.5→2 V (all CC at 0.496 A into the shorting cable), auto-off after 20 s idle.
+Claude Code: `claude mcp add --transport http wanptek http://wanptek.local/mcp --header "Authorization: Bearer <token>"`.

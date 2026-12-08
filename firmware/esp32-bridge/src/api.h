@@ -15,4 +15,7 @@
 namespace api {
 void routes(WebServer &server);
 String statusJson();
+String limits();                  // {"trip":..,"vlimit":..,"ilimit":..,"autoarm":..}
+String events(uint32_t after);     // {"events":[{"seq","ms","text"}],"last":N}
+bool tokenOk(const String &authHeader);  // "Bearer <token>" matches the stored API token
 }  // namespace api

@@ -77,6 +77,8 @@ void task(void *) {
       current_.samples++;
       current_.current = si / ringFill;
       current_.vbus = sv / ringFill;
+      current_.vNow = ringV[(ringPos - 1 + AVG_N) % AVG_N];
+      current_.iNow = ringI[(ringPos - 1 + AVG_N) % AVG_N];
       current_.peak = pk;
     }
     if (alert && !alertWas) trip_ = {true, pkShort, millis()};

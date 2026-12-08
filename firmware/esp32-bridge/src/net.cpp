@@ -9,6 +9,7 @@
 #include "api.h"
 #include "control.h"
 #include "events.h"
+#include "mcp.h"
 #include "ina226.h"
 #include "settings.h"
 
@@ -99,6 +100,7 @@ void loop() {
     if (!webStarted) {
       server.on("/", [] { server.send_P(200, "text/html", PAGE); });
       api::routes(server);
+      mcp::routes(server);
       server.begin();
       webStarted = true;
     }

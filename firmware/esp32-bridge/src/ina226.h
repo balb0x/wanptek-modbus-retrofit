@@ -10,6 +10,7 @@ struct Reading {
   float current;    // A, average of the last ~100 ms
   float peak;       // A, largest |I| of the last ~100 ms
   uint32_t samples; // total samples taken
+  float vNow, iNow; // last single sample (1 ms)
 };
 
 struct TripInfo {

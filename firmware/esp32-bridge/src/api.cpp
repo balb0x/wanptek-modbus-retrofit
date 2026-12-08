@@ -46,6 +46,15 @@ String token() {
   return t;
 }
 
+}  // namespace
+
+bool tokenOk(const String &authHeader) {
+  String t = token();
+  return t.length() >= 16 && authHeader.startsWith("Bearer ") && sameText(authHeader.substring(7), t);
+}
+
+namespace {
+
 bool authorized() {
   String t = token();
   if (t.length() < 16) { sendError(401, "no API token on the board: set one with the console command apitoken"); return false; }
@@ -110,35 +119,10 @@ void reply(const char *err) {
   else sendJson(200, statusJson());
 }
 
-String limitsJson() {
-  char b[128];
-  snprintf(b, sizeof b, "{\"trip\":%.2f,\"vlimit\":%.2f,\"ilimit\":%.3f,\"autoarm\":%s}", settings.tripA,
-           settings.vLimit, settings.iLimit, settings.autoArm ? "true" : "false");
-  return b;
-}
-
 // ---------------- handlers ----------------
 void hStatus() { sendJson(200, statusJson()); }
 
-void hEvents() {
-  uint32_t after = srv->hasArg("after") ? srv->arg("after").toInt() : 0;
-  String out = "{\"events\":[";
-  bool first = true;
-  struct Ctx { String *out; bool *first; } ctx{&out, &first};
-  uint32_t last = evEach(after, [](uint32_t seq, uint32_t ms, const char *text, void *p) {
-    Ctx &c = *static_cast<Ctx *>(p);
-    if (!*c.first) *c.out += ',';
-    *c.first = false;
-    *c.out += "{\"seq\":" + String(seq) + ",\"ms\":" + String(ms) + ",\"text\":\"";
-    for (const char *q = text; *q; q++) {
-      if (*q == '"' || *q == '\\') *c.out += '\\';
-      if ((uint8_t)*q >= 0x20) *c.out += *q;
-    }
-    *c.out += "\"}";
-  }, &ctx);
-  out += "],\"last\":" + String(last) + "}";
-  sendJson(200, out);
-}
+void hEvents() { sendJson(200, events(srv->hasArg("after") ? srv->arg("after").toInt() : 0)); }
 
 void hOutput() {
   if (!authorized()) return;
@@ -166,7 +150,7 @@ void hArm() { if (authorized()) reply(ctl::arm()); }
 void hDisarm() { if (authorized()) reply(ctl::disarm()); }
 void hRearm() { if (authorized()) reply(ctl::rearm()); }
 
-void hLimitsGet() { sendJson(200, limitsJson()); }
+void hLimitsGet() { sendJson(200, limits()); }
 
 void hLimitsPost() {
   if (!authorized()) return;
@@ -187,7 +171,7 @@ void hLimitsPost() {
   if (hT) {
     if (const char *e = ctl::applySettings()) { sendError(500, e); return; }
   }
-  sendJson(200, limitsJson());
+  sendJson(200, limits());
 }
 
 }  // namespace
@@ -210,10 +194,36 @@ String statusJson() {
   return b;
 }
 
+String limits() {
+  char b[128];
+  snprintf(b, sizeof b, "{\"trip\":%.2f,\"vlimit\":%.2f,\"ilimit\":%.3f,\"autoarm\":%s}", settings.tripA,
+           settings.vLimit, settings.iLimit, settings.autoArm ? "true" : "false");
+  return b;
+}
+
+String events(uint32_t after) {
+  String out = "{\"events\":[";
+  bool first = true;
+  struct Ctx { String *out; bool *first; } ctx{&out, &first};
+  uint32_t last = evEach(after, [](uint32_t seq, uint32_t ms, const char *text, void *p) {
+    Ctx &c = *static_cast<Ctx *>(p);
+    if (!*c.first) *c.out += ',';
+    *c.first = false;
+    *c.out += "{\"seq\":" + String(seq) + ",\"ms\":" + String(ms) + ",\"text\":\"";
+    for (const char *q = text; *q; q++) {
+      if (*q == '"' || *q == '\\') *c.out += '\\';
+      if ((uint8_t)*q >= 0x20) *c.out += *q;
+    }
+    *c.out += "\"}";
+  }, &ctx);
+  out += "],\"last\":" + String(last) + "}";
+  return out;
+}
+
 void routes(WebServer &server) {
   srv = &server;
-  static const char *hdrs[] = {"Authorization"};
-  server.collectHeaders(hdrs, 1);
+  static const char *hdrs[] = {"Authorization", "Origin"};
+  server.collectHeaders(hdrs, 2);
   server.on("/status", HTTP_GET, hStatus);
   server.on("/api/status", HTTP_GET, hStatus);
   server.on("/events", HTTP_GET, hEvents);

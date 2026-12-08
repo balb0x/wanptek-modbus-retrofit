@@ -1,4 +1,4 @@
-// Wanptek APS3010 Wi-Fi bridge: main firmware, layer 1 (control core + console + status page).
+// Wanptek APS3010 Wi-Fi bridge: main firmware, layers 1-3 (control core, console, status page, HTTP API, MCP server).
 // Console on the native USB and on TCP port 23 (tools/bridge_console.py), type "h".
 // Design and bring-up notes: hardware/design_log.md.
 #include <Arduino.h>
@@ -8,6 +8,7 @@
 #include "control.h"
 #include "events.h"
 #include "ina226.h"
+#include "mcp.h"
 #include "net.h"
 #include "settings.h"
 
@@ -43,6 +44,7 @@ void setup() {
 void loop() {
   console::loop();
   net::loop();
+  mcp::loop();
   led();
   delay(2);
 }
