@@ -573,3 +573,19 @@ Findings:
 - **Decision (2026-12-08):** keep the board connected to VSGDR through a short Dupont extension for now (its contact
   resistance in G is enough to hide the ground-loop offset: the supply reads 0.000 A). The 100 Ω-in-G fix stays as
   the option for direct mounting and for the next board revision.
+
+## Main firmware, layer 1 (2026-12-08): `firmware/esp32-bridge`
+
+Control core + console (USB and TCP 23, password = OTA password, client `tools/bridge_console.py`) + read-only
+status page. Rules implemented (see `src/control.h`):
+- The cut-off stays closed ("armed") whatever the supply output state; the supply switches its own output.
+- Arming: supply output off → wait V < 1 V → close the cut-off with the INA trip blanked for 30 ms (the residual
+  charge still trips low limits: seen at 0.5 A into a shorting cable) → restore the output if it was on.
+- Trip (ALERT low): GATE_EN low, supply output off, state TRIPPED until `rearm` or pressing OUTPUT on the panel.
+  A latch seen at boot keeps it TRIPPED. Default trip 10.5 A; user V/I limits clamp requests and knob changes.
+- OTA and `reboot` only with the supply output off.
+Tested with the case closed (2026-12-08): on/off, CC at 0.5 A (INA 0.495–0.498 A vs supply 0.500 A), trip at
+0.3 A (0.39 A peak) and rearm, 470 Modbus requests without errors, MS51 reply latency 4–7 ms.
+Open issue: once, ~11 s after switching the output on, the Modbus link dropped (157 errors) and came back only after
+rebooting the ESP32 (the MS51 was fine). Not reproduced since; `mbstat` now tells timeouts from invalid replies.
+Earlier the link also dropped when fitting the metal cover; it works with the case closed now (fix to be noted).
