@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolsas de TME → referencias</title>
+<style>
+:root { --bg: #f4f6f2; --surface: #fff; --fg: #1b231e; --muted: #5a685f; --line: #d6ddd6; --accent: #9a4f12;
+  --accent-soft: #f6e6d6; --done: #23794a; --done-soft: #dcefe3; --warn: #8a5a00; --warn-soft: #fbefd2;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111613; --surface: #192019; --fg: #e4eae5; --muted: #98a79d;
+  --line: #2b352f; --accent: #e39a58; --accent-soft: #3a2a1b; --done: #5cc58a; --done-soft: #1c3427; --warn: #e5b44f;
+  --warn-soft: #362b13; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); padding: 0 16px; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 24px 0 64px; display: grid; gap: 18px; }
+h1 { margin: 0; font-size: 1.6rem; }
+.sub { color: var(--muted); margin: 2px 0 0; }
+.search { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 2; display: grid; gap: 6px; }
+#q { width: 100%; font: 600 1.5rem var(--mono); padding: 12px 14px; border: 2px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--fg); }
+#q:focus { outline: none; border-color: var(--accent); }
+.hint { font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hit { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; }
+.hit.best { border: 2px solid var(--accent); }
+.refs { font: 700 2rem/1.15 var(--mono); letter-spacing: .02em; }
+.hit:not(.best) .refs { font-size: 1.3rem; }
+.row { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.val { font: 600 1.15rem var(--mono); }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.mono { font-family: var(--mono); }
+.pill { font: 600 0.75rem var(--mono); padding: 2px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.note { font-size: 0.82rem; color: var(--muted); }
+.none { color: var(--warn); font-weight: 600; }
+label.tick { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; margin-left: auto; }
+label.tick input { width: 18px; height: 18px; accent-color: var(--done); }
+.hit.labeled { background: var(--done-soft); }
+h2 { font-size: 1.1rem; margin: 12px 0 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+tr { cursor: pointer; }
+tr:hover td { background: var(--surface); }
+tr.labeled td { color: var(--done); }
+td.r { font-family: var(--mono); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bolsa de TME → referencia</h1>
+    <p class="sub">Escribe o escanea el símbolo de TME o la referencia del fabricante de la etiqueta. Basta con un trozo; guiones y espacios dan igual. También vale una referencia (R27) o un valor (4k7).</p>
+  </header>
+  <div class="search">
+    <input id="q" autofocus autocomplete="off" spellcheck="false" placeholder="RC0603FR-0710K…" aria-label="Símbolo de TME o referencia del fabricante">
+    <div class="hint"><span>Intro: selecciona el texto para la siguiente bolsa · Esc: borrar</span><span id="prog"></span></div>
+  </div>
+  <div id="out" style="display:grid;gap:10px"></div>
+  <h2>Todas las bolsas</h2>
+  <table><thead><tr><th>Referencias</th><th>Valor</th><th>Símbolo TME</th><th>Fabricante</th><th>Ud.</th></tr></thead><tbody id="all"></tbody></table>
+</div>
+<script>
+const P = [{"tme":"EEE1VA470WP","mpn":"EEE-1VA470WP","mfr":"Panasonic","qty":1,"val":"47u/35V","refs":["C1"],"kind":"Condensador","pkg":"6,3 × 5,4","steps":["Paso 6 · Lo grande, y a la placa caliente"],"changed":false,"note":"47 uF 35 V 6.3x5.4 SMD"},{"tme":"GRM31CR61H106KA12L","mpn":"GRM31CR61H106KA12L","mfr":"Murata","qty":2,"val":"10u/50V","refs":["C2","C3"],"kind":"Condensador","pkg":"1206","steps":["Paso 3 · Alimentación"],"changed":true,"note":"10 uF 50 V X5R 1206 (UMK316 out of stock at TME)"},{"tme":"CC0603KRX7R9BB104","mpn":"CC0603KRX7R9BB104","mfr":"Yageo","qty":4,"val":"100n","refs":["C4","C5","C10","C14"],"kind":"Condensador","pkg":"0603","steps":["Paso 3 · Alimentación","Paso 4 · Alrededor del módulo","Paso 5 · Medida y corte"],"changed":false,"note":"100 nF 50 V X7R 0603"},{"tme":"TMK316BBJ226ML-T","mpn":"TMK316BBJ226ML-T","mfr":"Taiyo Yuden","qty":3,"val":"22u/25V","refs":["C6","C7","C8"],"kind":"Condensador","pkg":"1206","steps":["Paso 3 · Alimentación"],"changed":false,"note":"22 uF 25 V X5R 1206"},{"tme":"CL21A226KOQNNNE","mpn":"CL21A226KOQNNNE","mfr":"Samsung","qty":10,"val":"22u/16V","refs":["C9"],"kind":"Condensador","pkg":"0805","steps":["Paso 4 · Alrededor del módulo"],"changed":false,"note":"22 uF 16 V X5R 0805 (C9, on 3V3)"},{"tme":"CL10A105KB8NNNC","mpn":"CL10A105KB8NNNC","mfr":"Samsung","qty":3,"val":"1u/50V","refs":["C11","C13","C15"],"kind":"Condensador","pkg":"0603","steps":["Paso 4 · Alrededor del módulo","Paso 5 · Medida y corte"],"changed":true,"note":"1 uF 50 V X5R 0603 (C1608X5R1H105 not at TME)"},{"tme":"CL10B472KB8NNNC","mpn":"CL10B472KB8NNNC","mfr":"Samsung","qty":1,"val":"4n7","refs":["C12"],"kind":"Condensador","pkg":"0603","steps":["Paso 4 · Alrededor del módulo"],"changed":false,"note":"4.7 nF 50 V X7R 0603"},{"tme":"C0603C560J5GAC","mpn":"C0603C560J5GACTU","mfr":"KEMET","qty":1,"val":"56p","refs":["C17"],"kind":"Condensador","pkg":"0603","steps":["Paso 3 · Alimentación"],"changed":false,"note":"56 pF C0G (C17, FB divider)"},{"tme":"1N5819HW-7-F","mpn":"1N5819HW-7-F","mfr":"Diodes Inc.","qty":3,"val":"B5819W","refs":["D3","D4","D9"],"kind":"Diodo","pkg":"SOD-123","steps":["Paso 3 · Alimentación","Paso 5 · Medida y corte"],"changed":false,"note":"Schottky 40 V 1 A SOD-123"},{"tme":"LTST-C191KRKT","mpn":"LTST-C191KRKT","mfr":"Lite-On","qty":2,"val":"LED rojo","refs":["D5","D6"],"kind":"Diodo","pkg":"0603","steps":["Paso 4 · Alrededor del módulo"],"changed":false,"note":"red LED 0603"},{"tme":"SMBJ33A-E3/52","mpn":"SMBJ33A-E3/52","mfr":"Vishay","qty":2,"val":"SMBJ33A","refs":["D7","D8"],"kind":"Diodo","pkg":"SMB","steps":["Paso 6 · Lo grande, y a la placa caliente"],"changed":false,"note":"TVS 33 V unidirectional SMB"},{"tme":"1812L075/33DR","mpn":"1812L075/33DR","mfr":"Littelfuse","qty":1,"val":"PTC 0,75 A","refs":["F1"],"kind":"Fusible PTC","pkg":"1812","steps":["Paso 3 · Alimentación"],"changed":false,"note":"PTC 0.75 A hold 33 V 1812"},{"tme":"MPZ2012S601ATD25","mpn":"MPZ2012S601ATD25","mfr":"TDK","qty":1,"val":"Ferrita 600 Ω","refs":["FB1"],"kind":"Ferrita","pkg":"0805","steps":["Paso 3 · Alimentación"],"changed":false,"note":"the same MPZ2012S601A in different packaging"},{"tme":"B2B-XH-A","mpn":"B2B-XH-A","mfr":"JST","qty":1,"val":"JST XH 2 p","refs":["J1"],"kind":"Conector","pkg":"JST XH","steps":["Paso 7 · A mano, con la placa ya fría"],"changed":false,"note":""},{"tme":"USB4105-GF-A","mpn":"USB4105-GF-A","mfr":"GCT","qty":1,"val":"USB-C","refs":["J2"],"kind":"Conector","pkg":"USB-C","steps":["Paso 2 · Módulo ESP32-S3 y USB-C"],"changed":false,"note":"custom footprint valid for HRO and GCT (gen_fp.py: longer pads, rear slots 0.6x1.4)"},{"tme":"ZL262-5SG","mpn":"DS1023-1*5S21","mfr":"Connfly","qty":10,"val":"Zócalo VSGDR","refs":["J4"],"kind":"Conector","pkg":"hembra 1×5","steps":["Paso 7 · A mano, con la placa ya fría"],"changed":true,"note":"1x5 2.54 mm straight THT female strip (SSW-105-01-T-S not at TME)"},{"tme":"63824-1","mpn":"63824-1","mfr":"TE Connectivity","qty":4,"val":"Faston","refs":["J5","J6","J7","J8"],"kind":"Conector","pkg":"Faston 6,3","steps":["Paso 7 · A mano, con la placa ya fría"],"changed":false,"note":"TE drawing C-63824 rev. S2: legs 1.14-1.27 x 0.77-0.83 at 5.08 mm, 3.81 below a 1.57 board: they fit the 2.0x1.2 slots at 5.05 mm of the EST026 footprint"},{"tme":"DJNR4018-4R7-S","mpn":"DJNR4018-4R7-S","mfr":"Dio/DJ","qty":10,"val":"4.7u","refs":["L1"],"kind":"Bobina","pkg":"4 × 4","steps":["Paso 6 · Lo grande, y a la placa caliente"],"changed":true,"note":"4.7 uH 4x4x1.8, Isat 2 A, 70 mOhm (SRN4026 out of stock). FerroCore DJNR4018-S datasheet: land 1.2x3.7 at 2.8 mm centres = the footprint (1.4x3.5 at +-1.4): fits as is"},{"tme":"BSC028N06NSATMA1","mpn":"BSC028N06NSATMA1","mfr":"Infineon","qty":2,"val":"BSC028N06NS","refs":["Q1","Q2"],"kind":"Transistor","pkg":"PG-TDSON-8","steps":["Paso 1 · Lo fino, con la pasta recién puesta"],"changed":true,"note":"2.8 mOhm, same PG-TDSON-8 and threshold (BSC034N06NS out of stock at TME)"},{"tme":"BSS138-7-F","mpn":"BSS138-7-F","mfr":"Diodes Inc.","qty":2,"val":"BSS138","refs":["Q4","Q5"],"kind":"Transistor","pkg":"SOT-23","steps":["Paso 1 · Lo fino, con la pasta recién puesta"],"changed":false,"note":"discrete gate driver (Q4, Q5)"},{"tme":"MSMA2512R0020FGM","mpn":"MSMA2512R0020FGM","mfr":"-","qty":1,"val":"2 mΩ","refs":["RS1"],"kind":"Shunt","pkg":"2512","steps":["Paso 6 · Lo grande, y a la placa caliente"],"changed":true,"note":"metal strip shunt 2512 2 mOhm 3 W 1 % (CRE2512 out of stock at TME). Eaton ELX1179 (06/2022), 0.5-3 mOhm: pads A 4.0 x B 3.1, gap L 1.3 = CRE2512 footprint; terminals C 2.2; Kelvin tap at the inner corner of the pad, like the footprint"},{"tme":"RC0603FR-071K","mpn":"RC0603FR-071KL","mfr":"Yageo","qty":5,"val":"1k","refs":["R1","R4","R8","R9","R10"],"kind":"Resistencia","pkg":"0603","steps":["Paso 4 · Alrededor del módulo"],"changed":false,"note":""},{"tme":"RC0603FR-0710K","mpn":"RC0603FR-0710KL","mfr":"Yageo","qty":5,"val":"10k","refs":["R2","R3","R11","R16","R18"],"kind":"Resistencia","pkg":"0603","steps":["Paso 4 · Alrededor del módulo","Paso 5 · Medida y corte"],"changed":true,"note":""},{"tme":"RC0603FR-075K1L","mpn":"RC0603FR-075K1L","mfr":"Yageo","qty":2,"val":"5k1","refs":["R5","R6"],"kind":"Resistencia","pkg":"0603","steps":["Paso 4 · Alrededor del módulo"],"changed":false,"note":""},{"tme":"RC0603FR-071M","mpn":"RC0603FR-071ML","mfr":"Yageo","qty":1,"val":"1M","refs":["R7"],"kind":"Resistencia","pkg":"0603","steps":["Paso 4 · Alrededor del módulo"],"changed":false,"note":""},{"tme":"CRCW06034K70FKEA","mpn":"CRCW06034K70FKEA","mfr":"Vishay","qty":3,"val":"4k7","refs":["R12","R13","R19"],"kind":"Resistencia","pkg":"0603","steps":["Paso 5 · Medida y corte"],"changed":true,"note":"4.7k 1 % (RC0603FR-074K7L out of stock at TME)"},{"tme":"RC0603FR-0722RL","mpn":"RC0603FR-0722RL","mfr":"Yageo","qty":1,"val":"22","refs":["R14"],"kind":"Resistencia","pkg":"0603","steps":["Paso 5 · Medida y corte"],"changed":true,"note":""},{"tme":"RC0603FR-07100K","mpn":"RC0603FR-07100KL","mfr":"Yageo","qty":2,"val":"100k","refs":["R15","R17"],"kind":"Resistencia","pkg":"0603","steps":["Paso 5 · Medida y corte"],"changed":true,"note":""},{"tme":"RC0603FR-0710R","mpn":"RC0603FR-0710RL","mfr":"Yageo","qty":2,"val":"10","refs":["R25","R26"],"kind":"Resistencia","pkg":"0603","steps":["Paso 5 · Medida y corte"],"changed":true,"note":""},{"tme":"ERA3AEB9312V","mpn":"ERA3AEB9312V","mfr":"Panasonic","qty":1,"val":"93k1","refs":["R27"],"kind":"Resistencia","pkg":"0603","steps":["Paso 3 · Alimentación"],"changed":true,"note":"93.1k 0.1 % thin film (no 93k1 1 % in stock at TME)"},{"tme":"RC0603FR-0730K1L","mpn":"RC0603FR-0730K1L","mfr":"Yageo","qty":1,"val":"30k1","refs":["R28"],"kind":"Resistencia","pkg":"0603","steps":["Paso 3 · Alimentación"],"changed":false,"note":"30.1k 1 % (R28, FB divider)"},{"tme":"AP63200WU-7","mpn":"AP63200WU-7","mfr":"Diodes Inc.","qty":1,"val":"AP63200","refs":["U1"],"kind":"Integrado","pkg":"TSOT-23-6","steps":["Paso 1 · Lo fino, con la pasta recién puesta"],"changed":true,"note":"same family as the AP63300: TSOT-26 with the same pinout, FB 0.8 V, 500 kHz, 2 A (plenty: peak ~0.6 A); the R27/R28 divider stays the same (AP63300 out of stock at TME)"},{"tme":"ESP32S3-WRM1U-8","mpn":"ESP32-S3-WROOM-1U-N8","mfr":"Espressif","qty":1,"val":"ESP32-S3-WROOM-1U","refs":["U2"],"kind":"Integrado","pkg":"módulo","steps":["Paso 2 · Módulo ESP32-S3 y USB-C"],"changed":false,"note":""},{"tme":"INA226AIDGSR","mpn":"INA226AIDGSR","mfr":"Texas Instruments","qty":1,"val":"INA226","refs":["U4"],"kind":"Integrado","pkg":"VSSOP-10","steps":["Paso 1 · Lo fino, con la pasta recién puesta"],"changed":false,"note":"I2C, 16 bits, VSSOP-10 (replaces the INA229)"}];
+const KEY = 'wanptek-wifi-bolsas-tme';
+let labeled = new Set();
+try { labeled = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...labeled])); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const norm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+P.forEach(p => {
+  p.keys = [...new Set([norm(p.tme), norm(p.mpn)])];
+  p.vkey = norm(p.val.replace(/[.,]/g, ''));
+});
+
+function score(p, n) {
+  if (!n) return 0;
+  let s = 0;
+  for (const k of p.keys) {
+    if (n === k) s = Math.max(s, 100);
+    else if (n.length >= 6 && n.includes(k)) s = Math.max(s, 90 + k.length / 100);   // texto escaneado entero
+    else if (k.startsWith(n)) s = Math.max(s, 70);
+    else if (n.length >= 3 && k.includes(n)) s = Math.max(s, 50);
+  }
+  if (p.refs.some(r => norm(r) === n)) s = Math.max(s, 95);
+  if (p.vkey === n) s = Math.max(s, 60);
+  return s;
+}
+
+function card(p, best) {
+  const ok = labeled.has(p.tme);
+  return `<div class="hit${best ? ' best' : ''}${ok ? ' labeled' : ''}">
+    <div class="refs">${p.refs.map(esc).join(' ')}</div>
+    <div class="row"><span class="val">${esc(p.val)}</span><span class="muted">${esc(p.kind)} · ${esc(p.pkg)} · ${p.refs.length} en placa (pedidas ${p.qty})</span>
+      ${p.steps.map(s => `<span class="pill">${esc(s)}</span>`).join('')}
+      ${p.changed ? '<span class="pill warn">sustituta</span>' : ''}
+      <label class="tick"><input type="checkbox" data-t="${esc(p.tme)}"${ok ? ' checked' : ''}>Bolsa marcada</label></div>
+    <div class="muted">TME <span class="mono">${esc(p.tme)}</span> · ${esc(p.mfr)} <span class="mono">${esc(p.mpn)}</span></div>
+    ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
+  </div>`;
+}
+
+const q = document.getElementById('q');
+function search() {
+  const n = norm(q.value);
+  const hits = P.map(p => [score(p, n), p]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
+  const out = document.getElementById('out');
+  if (!n) { out.innerHTML = ''; return; }
+  if (!hits.length) { out.innerHTML = '<p class="none">Ninguna bolsa del pedido coincide.</p>'; return; }
+  const top = hits[0][0];
+  out.innerHTML = hits.slice(0, 6).map(([s, p], i) => card(p, i === 0 && (hits.length === 1 || s > hits[1][0]))).join('');
+}
+
+function table() {
+  document.getElementById('all').innerHTML = P.map((p, i) => `<tr data-i="${i}" class="${labeled.has(p.tme) ? 'labeled' : ''}">
+    <td class="r">${p.refs.map(esc).join(' ')}</td><td>${esc(p.val)}</td><td class="mono">${esc(p.tme)}</td>
+    <td>${esc(p.mfr)} <span class="mono">${esc(p.mpn)}</span></td><td>${p.qty}</td></tr>`).join('');
+  document.getElementById('prog').textContent = `${labeled.size} / ${P.length} bolsas marcadas`;
+}
+
+q.addEventListener('input', search);
+q.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { q.select(); }
+  if (e.key === 'Escape') { q.value = ''; search(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target.dataset.t;
+  if (!t) return;
+  e.target.checked ? labeled.add(t) : labeled.delete(t);
+  save(); search(); table(); q.focus(); q.select();
+});
+document.getElementById('all').addEventListener('click', e => {
+  const tr = e.target.closest('tr');
+  if (!tr) return;
+  q.value = P[+tr.dataset.i].tme; search(); window.scrollTo({ top: 0 }); q.focus(); q.select();
+});
+table();
+</script>
+</body>
+</html>

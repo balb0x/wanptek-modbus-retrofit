@@ -534,3 +534,42 @@ Python MCP server on the PC is ruled out.
   is independent of all this.
 - Compatibility: Claude Code connects directly (`--transport http`). Other clients need checking, because
   some require public HTTPS or a local bridge.
+
+## Bring-up of the first assembled board (2026-12-07)
+
+Bench results (firmware `firmware/esp32-bringup`): 3V3 rail 3.27 V; native USB flashing OK; INA226 IDs
+0x5449/0x2260; current matches the supply at 0.5 A and 10 A; `g 0/g 1` cut-off OK; hardware ALERT trip opens the
+cut-off without firmware; 10 A for 5 min: tepid, J8–J7 drop 60 mV; Wi-Fi RSSI −42/−43 dBm outside the case; OTA
+(espota, password in the gitignored `.env`) OK.
+
+Findings:
+- **D9 badly soldered** on the first board: ALERT never reached the driver. Found via `st`/`mon` + DRV_N at 0 V.
+- **The MOSFET driver needs 12 V on J1** (VDD_DRV comes from +12V through R26). With USB only, `g 1` does nothing.
+- **Inrush trip:** closing the cut-off onto a supply output that is already ON trips the INA alert (latched).
+  Firmware requirement: close the gate first, then enable the supply output (or raise the limit during the edge).
+- The INA226 alert latch survives ESP32 reboots (INA powered from 3V3). Reading Mask/Enable clears it.
+- **Unpowered board holds the MS51 in reset:** R of VSGDR goes through R10 (1 kΩ) to IO8 with no pull on our side;
+  with the ESP32 unpowered, its protection diode clamps R to the dead 3V3 rail and the supply never boots.
+  Confirmed: with our board powered, the supply boots. **Fix on the assembled boards: remove R10** (ICP from the
+  ESP32 is not needed now; resolder it if it is). Next revision: isolate R (e.g. open-drain transistor/MOSFET
+  driven by IO8, or DNP R10 by default) so the supply never depends on the ESP32 being powered. S and D also
+  back-feed the dead 3V3 rail through R8/R9 (~mA, not a boot blocker), worth isolating too.
+- **Installed in the supply, Modbus over J4 OK (2026-12-07):** `mb` (2400 bps, ID 0) reads the 8 registers through
+  R8/R9: set V follows the encoder (2.00 → 4.00 V), output bit follows the OUTPUT button, real V 4.00 V with the output
+  ON. Notes: the supply reads I ≈ 0.004 A with no load (its own ADC offset); right after switching OFF the real V decays
+  (1.45 V read), output capacitors discharging.
+- **Write commands OK (2026-12-08):** `out 0|1`, `setv`, `seti` (bring-up firmware) work; load test with the cut-off
+  closed first (`g 1`) and then the supply output (`out 1`) OK, INA226 matches the supply.
+- **Ground loop through J4 G:** with J4 plugged, the supply shows 0.004–0.013 A with the output ON and no load; 0.000
+  with J4 unplugged; same with or without the PC USB. `wifi off` → 0.002 A, `wifi on` → 0.004–0.009 A: part of our
+  board's return current (12 V rail via J1) comes back through J4 G → display board → its ground wire to the power
+  board, shifting the MS51 current reading. Not real load current. Isolating G completely kills the UART (the
+  isolating tape probably also lifted S/D; to be redone). Proposed fix: ~100 Ω in series with J4 G (UART only carries
+  µA, the return current is forced back through J1). Next revision: put that resistor on the board (footprint on G
+  of J4, 0 Ω/100 Ω selectable).
+- **J4 bad solder joints (2026-12-08):** Modbus stopped answering ("no reply") with everything plugged; fixed by
+  resoldering the J4 pins. The header takes mechanical stress when plugged/unplugged onto VSGDR: inspect its joints
+  first when the link fails (this may also explain the earlier "G isolated → no UART" result).
+- **Decision (2026-12-08):** keep the board connected to VSGDR through a short Dupont extension for now (its contact
+  resistance in G is enough to hide the ground-loop offset: the supply reads 0.000 A). The 100 Ω-in-G fix stays as
+  the option for direct mounting and for the next board revision.
