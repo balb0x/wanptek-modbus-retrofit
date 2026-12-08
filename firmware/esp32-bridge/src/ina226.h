@@ -19,6 +19,16 @@ struct TripInfo {
   uint32_t atMs;    // millis() when it was seen
 };
 
+// Fast history for the web charts: one point every 20 ms (average of 20 samples), last 30 s.
+struct Point {
+  uint32_t seq, ms;
+  float v, i;
+};
+constexpr int HISTORY_N = 1500;
+constexpr int POINT_MS = 20;
+// Copies up to `max` points newer than `after` (oldest first). Returns how many; `last` gets the newest seq.
+int history(uint32_t after, Point *out, int max, uint32_t &last);
+
 bool begin();                // configures the chip; false if it does not answer
 void start();                // sampling task (1 ms)
 Reading read();

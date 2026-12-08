@@ -18,6 +18,12 @@ int ringPos = 0, ringFill = 0;
 Reading current_{};
 TripInfo trip_{};
 
+Point hist[HISTORY_N];
+uint32_t histSeq = 0;
+portMUX_TYPE histLock = portMUX_INITIALIZER_UNLOCKED;
+float accV = 0, accI = 0;
+int accN = 0;
+
 bool write16(uint8_t reg, uint16_t v) {
   Wire.beginTransmission(INA_ADDR);
   Wire.write(reg);
@@ -83,11 +89,37 @@ void task(void *) {
     }
     if (alert && !alertWas) trip_ = {true, pkShort, millis()};
     portEXIT_CRITICAL(&dataLock);
+    if (ok) {
+      accV += ringV[(ringPos - 1 + AVG_N) % AVG_N];
+      accI += ringI[(ringPos - 1 + AVG_N) % AVG_N];
+      if (++accN >= POINT_MS) {
+        portENTER_CRITICAL(&histLock);
+        Point &p = hist[histSeq % HISTORY_N];
+        p.seq = ++histSeq;
+        p.ms = millis();
+        p.v = accV / accN;
+        p.i = accI / accN;
+        portEXIT_CRITICAL(&histLock);
+        accV = accI = 0;
+        accN = 0;
+      }
+    }
     alertWas = alert;
   }
 }
 
 }  // namespace
+
+int history(uint32_t after, Point *out, int max, uint32_t &last) {
+  portENTER_CRITICAL(&histLock);
+  last = histSeq;
+  uint32_t first = histSeq > HISTORY_N ? histSeq - HISTORY_N + 1 : 1;
+  if (after + 1 > first) first = after + 1;
+  int n = 0;
+  for (uint32_t s = first; s <= histSeq && n < max; s++) out[n++] = hist[(s - 1) % HISTORY_N];
+  portEXIT_CRITICAL(&histLock);
+  return n;
+}
 
 bool begin() {
   busLock = xSemaphoreCreateMutex();

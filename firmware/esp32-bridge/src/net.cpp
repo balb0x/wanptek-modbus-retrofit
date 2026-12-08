@@ -12,6 +12,7 @@
 #include "mcp.h"
 #include "ina226.h"
 #include "settings.h"
+#include "web_page.h"
 
 namespace net {
 namespace {
@@ -19,34 +20,7 @@ namespace {
 WebServer server(80);
 bool wanted = false, up = false, webStarted = false, otaStarted = false;
 
-const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Wanptek APS3010</title>
-<style>body{font:16px system-ui,sans-serif;margin:24px;background:#111613;color:#e4eae5}
-h1{font-size:1.3rem}h2{font-size:1rem;color:#98a79d;margin:20px 0 8px}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:760px}
-.c{background:#192019;border:1px solid #2b352f;border-radius:8px;padding:10px 12px}
-.c b{display:block;font:600 1.5rem ui-monospace,Consolas,monospace}.c span{color:#98a79d;font-size:.85rem}
-.bad b{color:#f07167}#e{color:#e5b44f}pre{font:13px ui-monospace,Consolas,monospace;color:#c9d3cc;max-width:760px;white-space:pre-wrap}
-</style></head><body><h1>Wanptek APS3010</h1>
-<h2>Fuente (Modbus)</h2><div class="g">
-<div class="c"><span>Salida</span><b id="on">-</b></div><div class="c"><span>Tensión</span><b id="v">-</b></div>
-<div class="c"><span>Corriente</span><b id="i">-</b></div><div class="c"><span>Consigna V</span><b id="vs">-</b></div>
-<div class="c"><span>Consigna I</span><b id="is">-</b></div><div class="c"><span>Enlace</span><b id="ln">-</b></div></div>
-<h2>Puente (INA226 y corte)</h2><div class="g">
-<div class="c"><span>Tensión INA</span><b id="iv">-</b></div><div class="c"><span>Corriente INA</span><b id="ii">-</b></div>
-<div class="c" id="ac"><span>Corte</span><b id="arm">-</b></div><div class="c"><span>Disparo a</span><b id="tr">-</b></div>
-<div class="c"><span>Señal Wi-Fi</span><b id="rs">-</b></div><div class="c"><span>Activo</span><b id="up">-</b></div></div>
-<p id="e"></p><h2>Eventos</h2><pre id="ev"></pre><script>
-const f=(x,d)=>x.toFixed(d);let seq=0;
-async function t(){try{const s=await (await fetch('/status')).json();const p=s.supply;
-on.textContent=p.link?(p.on?(p.cc?'ON · CC':'ON · CV'):'off'):'-';v.textContent=f(p.v,2)+' V';i.textContent=f(p.i,3)+' A';
-vs.textContent=f(p.vset,2)+' V';is.textContent=f(p.iset,3)+' A';ln.textContent=p.link?'ok':'sin enlace';
-iv.textContent=f(s.ina.vbus,3)+' V';ii.textContent=f(s.ina.i,3)+' A';arm.textContent=s.arm;
-ac.className='c'+(s.arm=='TRIPPED'?' bad':'');tr.textContent=s.trip>0?f(s.trip,2)+' A':'off';
-rs.textContent=s.rssi+' dBm';up.textContent=Math.round(s.uptime)+' s';e.textContent='';
-const r=await (await fetch('/events?after='+seq)).json();for(const x of r.events){ev.textContent=
-'['+f(x.ms/1000,1)+'] '+x.text+'\n'+ev.textContent}seq=r.last}
-catch(x){e.textContent='sin conexión'}}setInterval(t,1000);t();</script></body></html>)HTML";
+
 
 void otaSetup() {
   if (otaStarted) return;
@@ -98,7 +72,11 @@ void loop() {
   bool now = WiFi.status() == WL_CONNECTED;
   if (now && !up) {
     if (!webStarted) {
-      server.on("/", [] { server.send_P(200, "text/html", PAGE); });
+      server.on("/", HTTP_GET, [] {
+        server.sendHeader("Content-Encoding", "gzip");
+        server.sendHeader("Cache-Control", "no-cache");
+        server.send_P(200, "text/html", (const char *)WEB_PAGE_GZ, WEB_PAGE_GZ_LEN);
+      });
       api::routes(server);
       mcp::routes(server);
       server.begin();

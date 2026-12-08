@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wanptek APS3010</title>
+<style>
+/* Palette roles (dataviz reference palette: dark and light steps, selected, not flipped) */
+:root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919; --surface-2: #222222;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624;
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+  --accent: #338ced; --on-accent: #ffffff;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface-1: #ffffff; --surface-2: #f2f2f2;
+    --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --series-1: #257de0; --series-2: #f47230;
+    --accent: #257de0;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 40px; }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+h1 { font-size: 1.25rem; margin: 0; font-weight: 600; }
+h2 { font-size: .95rem; margin: 0 0 10px; font-weight: 600; }
+.muted { color: var(--text-secondary); }
+.small { font-size: .85rem; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grid { display: grid; gap: 12px; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
+.tile .label { color: var(--text-secondary); font-size: .85rem; }
+.tile .value { font-size: 1.55rem; font-weight: 600; margin-top: 2px; }
+.tile .sub { color: var(--text-secondary); font-size: .8rem; }
+.status { display: inline-flex; align-items: center; gap: 6px; }
+.status svg { width: 16px; height: 16px; flex: none; }
+.cols { grid-template-columns: 1fr; }
+@media (min-width: 900px) { .cols { grid-template-columns: 320px 1fr; } }
+label.f { display: flex; flex-direction: column; gap: 3px; font-size: .85rem; color: var(--text-secondary); }
+input[type=number], input[type=text], input[type=password] {
+  background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 8px; font: inherit; width: 100%; font-variant-numeric: tabular-nums; }
+button { font: inherit; border-radius: 6px; padding: 7px 12px; cursor: pointer;
+  background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+button.danger { background: var(--critical); color: #fff; border-color: transparent; }
+button:disabled { opacity: .45; cursor: default; }
+button.seg { border-radius: 0; margin-left: -1px; }
+button.seg:first-child { border-radius: 6px 0 0 6px; } button.seg:last-child { border-radius: 0 6px 6px 0; }
+button.seg[aria-pressed=true] { background: var(--text-primary); color: var(--surface-1); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stack > * + * { margin-top: 12px; }
+.chart { position: relative; }
+.chart canvas { width: 100%; height: 200px; display: block; touch-action: none; }
+.chart .title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.legend { display: flex; gap: 14px; font-size: .85rem; color: var(--text-secondary); }
+.legend i { display: inline-block; width: 16px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 6px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: .85rem; box-shadow: 0 4px 16px rgba(0,0,0,.25); display: none; z-index: 5; }
+#tip .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+#tip .k { display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: middle; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+.scroll { max-height: 260px; overflow: auto; }
+#events { font: 12.5px ui-monospace, Consolas, monospace; color: var(--text-secondary); white-space: pre-wrap; max-height: 220px; overflow: auto; margin: 0; }
+.banner { border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: none; border: 1px solid var(--border); }
+.banner.show { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sessions li { display: flex; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--grid); }
+.sessions ul { list-style: none; padding: 0; margin: 0; }
+.sessions .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.err { color: var(--critical); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Wanptek APS3010</h1>
+  <span id="conn" class="status muted small"></span>
+  <span style="flex:1"></span>
+  <button id="tokenBtn" class="small">Token</button>
+</header>
+
+<div id="tripBanner" class="banner" role="alert">
+  <span class="status"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="var(--critical)" d="M8 1 15 14H1z"/><path fill="#fff" d="M7.2 6h1.6v4H7.2zM7.2 11h1.6v1.6H7.2z"/></svg>
+  <strong>Protección disparada</strong></span>
+  <span id="tripText" class="muted small"></span>
+  <span style="flex:1"></span>
+  <button id="rearmBtn" class="danger">Rearmar</button>
+</div>
+
+<div id="tokenBanner" class="banner">
+  <span class="small">Para controlar la fuente hace falta el token de la API (está en <code>firmware/esp32-bridge/.env</code>). Sin él, la página solo muestra datos.</span>
+  <input id="tokenInput" type="password" placeholder="Token" style="max-width:320px" autocomplete="off">
+  <button id="tokenSave" class="primary">Guardar</button>
+</div>
+
+<section class="grid tiles" aria-label="Estado">
+  <div class="card tile"><div class="label">Salida</div><div class="value" id="tOut">–</div><div class="sub" id="tMode"></div></div>
+  <div class="card tile"><div class="label">Tensión</div><div class="value" id="tV">–</div><div class="sub" id="tVs"></div></div>
+  <div class="card tile"><div class="label">Corriente</div><div class="value" id="tI">–</div><div class="sub" id="tIs"></div></div>
+  <div class="card tile"><div class="label">Potencia</div><div class="value" id="tP">–</div><div class="sub">tensión × corriente (INA226)</div></div>
+  <div class="card tile"><div class="label">Corte</div><div class="value status" id="tArm">–</div><div class="sub" id="tTrip"></div></div>
+</section>
+
+<div class="grid cols">
+  <div class="stack">
+    <section class="card">
+      <h2>Control</h2>
+      <div class="two">
+        <label class="f">Tensión (V)<input id="inV" type="number" min="0" step="0.01"></label>
+        <label class="f">Corriente (A)<input id="inI" type="number" min="0" step="0.001"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="applyBtn" class="primary auth">Aplicar consignas</button>
+        <button id="outBtn" class="auth">Encender</button>
+      </div>
+      <p id="ctlMsg" class="small muted" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Rampa de tensión</h2>
+      <div class="two">
+        <label class="f">Desde (V)<input id="rFrom" type="number" min="0" step="0.1" value="0"></label>
+        <label class="f">Hasta (V)<input id="rTo" type="number" min="0" step="0.1" value="5"></label>
+        <label class="f">Paso (V)<input id="rStep" type="number" min="0.01" step="0.01" value="0.5"></label>
+        <label class="f">Espera por paso (ms)<input id="rDwell" type="number" min="100" step="100" value="500"></label>
+      </div>
+      <div class="row small" style="margin-top:8px">
+        <label><input id="rOn" type="checkbox" checked> Encender al empezar</label>
+        <label><input id="rOff" type="checkbox" checked> Apagar al terminar</label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="rampBtn" class="primary auth">Iniciar rampa</button>
+        <button id="rampStop" disabled>Detener</button>
+      </div>
+      <p id="rampMsg" class="small muted" aria-live="polite"></p>
+      <div id="rampTable" class="scroll"></div>
+    </section>
+
+    <section class="card">
+      <h2>Límites de seguridad</h2>
+      <div class="two">
+        <label class="f">Disparo (A, 0 = off)<input id="lTrip" type="number" min="0" step="0.1"></label>
+        <label class="f">Tensión máx. (V, 0 = fuente)<input id="lV" type="number" min="0" step="0.1"></label>
+        <label class="f">Corriente máx. (A, 0 = fuente)<input id="lI" type="number" min="0" step="0.01"></label>
+        <label class="f" style="justify-content:flex-end"><span><input id="lAuto" type="checkbox"> Armar al arrancar</span></label>
+      </div>
+      <div class="row" style="margin-top:10px"><button id="limBtn" class="auth">Guardar límites</button></div>
+      <p id="limMsg" class="small muted" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="row" role="group" aria-label="Vista">
+          <button class="seg" data-view="live" aria-pressed="true">En vivo</button>
+          <button class="seg" data-view="sessions" aria-pressed="false">Sesiones</button>
+        </div>
+        <div class="row" role="group" aria-label="Ventana" id="winGroup">
+          <button class="seg" data-win="30" aria-pressed="true">30 s</button>
+          <button class="seg" data-win="120" aria-pressed="false">2 min</button>
+          <button class="seg" data-win="600" aria-pressed="false">10 min</button>
+        </div>
+      </div>
+      <div class="legend" id="legend" style="margin-top:8px"></div>
+      <div class="chart" style="margin-top:8px">
+        <div class="title"><h2 style="margin:0">Corriente</h2><span class="muted small">INA226, media de 20 ms</span></div>
+        <canvas id="cI" aria-label="Gráfica de corriente" role="img"></canvas>
+      </div>
+      <div class="chart" style="margin-top:12px">
+        <div class="title"><h2 style="margin:0">Tensión</h2><span class="muted small">INA226, en los bornes</span></div>
+        <canvas id="cV" aria-label="Gráfica de tensión" role="img"></canvas>
+      </div>
+      <details style="margin-top:10px"><summary>Tabla de datos</summary><div id="dataTable" class="scroll"></div></details>
+    </section>
+
+    <section class="card sessions">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Sesiones</h2>
+        <div class="row">
+          <input id="sesName" type="text" placeholder="Nombre de la sesión" style="max-width:220px">
+          <button id="recBtn" class="primary">Grabar</button>
+        </div>
+      </div>
+      <p class="small muted" id="recMsg">Graba la tensión y la corriente en el navegador. Elige A y B para compararlas en la vista Sesiones; descarga cualquiera en CSV.</p>
+      <ul id="sesList"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Eventos</h2>
+      <pre id="events"></pre>
+    </section>
+  </div>
+</div>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (x, d) => (x == null || !isFinite(x)) ? "–" : nf(d).format(x);
+// Colors are read once and again only when the OS theme changes (getComputedStyle per frame is slow)
+let cssCache = {};
+const css = n => cssCache[n] ??= getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { cssCache = {}; legendSig = ""; });
+
+// ---------------- API ----------------
+let token = localStorage.getItem("wanptek-token") || "";
+async function api(method, path, body) {
+  const h = { "Content-Type": "application/json" };
+  if (method !== "GET" && token) h.Authorization = "Bearer " + token;
+  const r = await fetch(path, { method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    if (r.status === 401) showTokenBanner(true);
+    throw new Error(j.error || ("HTTP " + r.status));
+  }
+  return j;
+}
+function showTokenBanner(show) {
+  $("tokenBanner").classList.toggle("show", show);
+  document.querySelectorAll("button.auth").forEach(b => b.dataset.noauth = token ? "" : "1");
+  refreshButtons();
+}
+$("tokenBtn").onclick = () => showTokenBanner(!$("tokenBanner").classList.contains("show"));
+$("tokenSave").onclick = () => {
+  token = $("tokenInput").value.trim();
+  localStorage.setItem("wanptek-token", token);
+  $("tokenInput").value = "";
+  showTokenBanner(false);
+};
+
+// ---------------- live data ----------------
+const MAX_POINTS = 30000;          // 10 min at 50 points/s
+const live = { t: [], v: [], i: [] };   // t in seconds (board clock)
+let lastSeq = 0, boardNow = 0, rampBusy = false, boardBase = 0, perfBase = 0;
+// Board clock now, advanced smoothly between polls; 0.3 s behind so the line end does not wobble
+const boardClock = () => boardBase ? boardBase + (performance.now() - perfBase) / 1000 - 0.3 : 0;
+let state = null;
+
+function pushPoint(t, v, i) {
+  live.t.push(t); live.v.push(v); live.i.push(i);
+  if (rec) { rec.t.push(t - rec.t0); rec.v.push(v); rec.i.push(i); }
+}
+async function pollSamples() {
+  try {
+    for (let k = 0; k < 4; k++) {
+      const s = await api("GET", "/api/samples?after=" + lastSeq);
+      boardNow = s.now / 1000; boardBase = boardNow; perfBase = performance.now();
+      if (lastSeq && s.from > lastSeq + 1 && s.ms.length) pushPoint(s.ms[0] / 1000 - 0.001, NaN, NaN);  // gap
+      for (let n = 0; n < s.ms.length; n++) pushPoint(s.ms[n] / 1000, s.v[n], s.i[n]);
+      lastSeq = s.to;
+      if (s.to >= s.last) break;
+    }
+    const extra = live.t.length - MAX_POINTS;
+    if (extra > 0) { live.t.splice(0, extra); live.v.splice(0, extra); live.i.splice(0, extra); }
+    setConn(true);
+  } catch (e) { setConn(false); }
+  setTimeout(pollSamples, 250);
+}
+
+function setConn(ok) {
+  const c = $("conn");
+  c.replaceChildren();
+  const d = document.createElement("span");
+  d.className = "dot"; d.style.background = ok ? css("--good") : css("--critical");
+  c.append(d, document.createTextNode(ok ? " conectado" : " sin conexión"));
+}
+
+// ---------------- status, events ----------------
+let evSeq = 0;
+async function pollStatus() {
+  try {
+    state = await api("GET", "/api/status");
+    renderStatus();
+    const ev = await api("GET", "/api/events?after=" + evSeq);
+    const box = $("events");
+    for (const e of ev.events) box.textContent = "[" + fmt(e.ms / 1000, 1) + " s] " + e.text + "\n" + box.textContent;
+    evSeq = ev.last;
+  } catch (e) {}
+  setTimeout(pollStatus, 1000);
+}
+
+const ARM = { armed: "Armado", disarmed: "Desarmado", arming: "Armando…", TRIPPED: "Disparado" };
+function statusIcon(kind) {
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", "0 0 16 16"); s.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(ns, "path");
+  if (kind === "good") { p.setAttribute("d", "M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm-1 10L4 8l1-1 2 2 4-4 1 1z"); p.setAttribute("fill", css("--good")); }
+  else if (kind === "critical") { p.setAttribute("d", "M8 1 15 14H1zM7.2 6v4h1.6V6zm0 5v1.6h1.6V11z"); p.setAttribute("fill", css("--critical")); p.setAttribute("fill-rule", "evenodd"); }
+  else { p.setAttribute("d", "M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM4 7h8v2H4z"); p.setAttribute("fill", css("--text-secondary")); }
+  s.append(p); return s;
+}
+let limitsLoaded = false;
+function renderStatus() {
+  const s = state, p = s.supply;
+  $("tOut").textContent = !p.link ? "Sin enlace" : p.on ? "Encendida" : "Apagada";
+  $("tMode").textContent = p.link && p.on ? (p.cc ? "Corriente constante (CC)" : "Tensión constante (CV)") : (p.link ? "" : "Modbus sin respuesta");
+  if (!p.link) { $("tVs").textContent = "consigna: sin enlace"; $("tIs").textContent = "consigna: sin enlace"; } else {
+  $("tVs").textContent = "consigna " + fmt(p.vset, 2) + " V · fuente " + fmt(p.v, 2) + " V";
+  $("tIs").textContent = "consigna " + fmt(p.iset, 3) + " A · fuente " + fmt(p.i, 3) + " A"; }
+  $("tV").textContent = fmt(s.ina.vbus, 3) + " V";
+  $("tI").textContent = fmt(s.ina.i, 4) + " A";
+  $("tP").textContent = fmt(s.ina.vbus * s.ina.i, 3) + " W";
+  const a = $("tArm"); a.replaceChildren(statusIcon(s.arm === "armed" ? "good" : s.arm === "TRIPPED" ? "critical" : "neutral"),
+    document.createTextNode(ARM[s.arm] || s.arm));
+  $("tTrip").textContent = "disparo " + (s.trip > 0 ? fmt(s.trip, 2) + " A" : "desactivado") + " · Wi-Fi " + s.rssi + " dBm";
+  $("tripBanner").classList.toggle("show", s.arm === "TRIPPED");
+  $("tripText").textContent = "El corte está abierto y la salida apagada. Corrige la causa y rearma.";
+  $("outBtn").textContent = p.on ? "Apagar" : "Encender";
+  $("outBtn").className = (p.on ? "danger" : "") + " auth";
+  if (p.link && document.activeElement !== $("inV") && !$("inV").dataset.dirty) $("inV").value = p.vset.toFixed(2);
+  if (p.link && document.activeElement !== $("inI") && !$("inI").dataset.dirty) $("inI").value = p.iset.toFixed(3);
+  if (!limitsLoaded) {
+    $("lTrip").value = s.trip; $("lV").value = s.vlimit; $("lI").value = s.ilimit; limitsLoaded = true;
+    api("GET", "/api/limits").then(l => { $("lAuto").checked = l.autoarm; }).catch(() => {});
+  }
+  refreshButtons();
+}
+function refreshButtons() {
+  const link = state && state.supply.link;
+  document.querySelectorAll("button.auth").forEach(b => { b.disabled = !token || rampBusy || (!link && b.id !== "limBtn"); });
+  $("rearmBtn").disabled = !token;
+}
+["inV", "inI"].forEach(id => $(id).addEventListener("input", () => $(id).dataset.dirty = "1"));
+
+async function act(msgEl, fn) {
+  const el = $(msgEl);
+  el.className = "small muted"; el.textContent = "…";
+  try { await fn(); el.textContent = "Hecho."; }
+  catch (e) { el.className = "small err"; el.textContent = e.message; }
+  setTimeout(() => { if (el.textContent === "Hecho.") el.textContent = ""; }, 3000);
+}
+$("applyBtn").onclick = () => act("ctlMsg", async () => {
+  state = await api("POST", "/api/set", { v: parseFloat($("inV").value), i: parseFloat($("inI").value) });
+  delete $("inV").dataset.dirty; delete $("inI").dataset.dirty; renderStatus();
+});
+$("outBtn").onclick = () => act("ctlMsg", async () => {
+  state = await api("POST", "/api/output", { on: !(state && state.supply.on) }); renderStatus();
+});
+$("rearmBtn").onclick = () => act("ctlMsg", async () => { state = await api("POST", "/api/rearm"); renderStatus(); });
+$("limBtn").onclick = () => act("limMsg", async () => {
+  await api("POST", "/api/limits", { trip: parseFloat($("lTrip").value) || 0, vlimit: parseFloat($("lV").value) || 0,
+    ilimit: parseFloat($("lI").value) || 0, autoarm: $("lAuto").checked });
+});
+
+// ---------------- ramp (run by the page, step by step through the API) ----------------
+let rampStop = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function meanSince(t0) {
+  let sv = 0, si = 0, n = 0;
+  for (let k = live.t.length - 1; k >= 0 && live.t[k] >= t0; k--) if (isFinite(live.v[k])) { sv += live.v[k]; si += live.i[k]; n++; }
+  return n ? { v: sv / n, i: si / n } : { v: NaN, i: NaN };
+}
+$("rampStop").onclick = () => { rampStop = true; };
+$("rampBtn").onclick = async () => {
+  const from = parseFloat($("rFrom").value), to = parseFloat($("rTo").value), step = parseFloat($("rStep").value);
+  const dwell = Math.max(100, parseInt($("rDwell").value) || 500);
+  const msg = $("rampMsg");
+  if (!(step > 0) || !(from >= 0) || !(to >= 0)) { msg.className = "small err"; msg.textContent = "Revisa los valores."; return; }
+  const n = Math.floor(Math.abs(to - from) / step + 1e-6) + 1;
+  if (n > 200) { msg.className = "small err"; msg.textContent = "Demasiados pasos (máximo 200)."; return; }
+  rampBusy = true; rampStop = false; refreshButtons(); $("rampStop").disabled = false;
+  msg.className = "small muted";
+  const rows = [], dir = to >= from ? 1 : -1;
+  const name = "Rampa " + fmt(from, 2) + "→" + fmt(to, 2) + " V";
+  if (rec) stopRec();
+  startRec(name);
+  try {
+    if ($("rOn").checked && !state.supply.on) { await api("POST", "/api/set", { v: from }); state = await api("POST", "/api/output", { on: true }); }
+    if (!state.supply.on) throw new Error("La salida está apagada.");
+    for (let k = 0; k < n && !rampStop; k++) {
+      const v = +(from + dir * step * k).toFixed(3);
+      msg.textContent = "Paso " + (k + 1) + " de " + n + ": " + fmt(v, 2) + " V";
+      await api("POST", "/api/set", { v });
+      const t0 = boardNow + dwell / 2000;
+      await sleep(dwell);
+      const m = meanSince(t0);
+      const st = await api("GET", "/api/status");
+      state = st;
+      if (st.arm === "TRIPPED") throw new Error("Saltó la protección en el paso " + (k + 1) + ".");
+      rows.push({ set: v, v: m.v, i: m.i, cc: st.supply.cc });
+      renderRamp(rows);
+    }
+    msg.textContent = rampStop ? "Detenida." : "Rampa completada (" + rows.length + " pasos).";
+  } catch (e) { msg.className = "small err"; msg.textContent = e.message; }
+  finally {
+    if ($("rOff").checked) { try { state = await api("POST", "/api/output", { on: false }); } catch (e) {} }
+    stopRec(rows);
+    rampBusy = false; $("rampStop").disabled = true; refreshButtons();
+  }
+};
+function renderRamp(rows) {
+  const t = document.createElement("table"), h = t.createTHead().insertRow();
+  ["Consigna (V)", "Tensión (V)", "Corriente (A)", "Modo"].forEach(x => { const th = document.createElement("th"); th.textContent = x; h.append(th); });
+  const b = t.createTBody();
+  rows.forEach(r => { const tr = b.insertRow(); [fmt(r.set, 2), fmt(r.v, 3), fmt(r.i, 4), r.cc ? "CC" : "CV"].forEach(x => tr.insertCell().textContent = x); });
+  $("rampTable").replaceChildren(t);
+}
+
+// ---------------- sessions (kept in this browser) ----------------
+let rec = null, sessions = [], selA = null, selB = null;
+try { sessions = JSON.parse(localStorage.getItem("wanptek-sessions") || "[]"); } catch (e) { sessions = []; }
+function saveSessions() {
+  try { localStorage.setItem("wanptek-sessions", JSON.stringify(sessions)); $("recMsg").classList.remove("err"); }
+  catch (e) { $("recMsg").textContent = "No caben más sesiones en el navegador: borra alguna."; $("recMsg").classList.add("err"); }
+}
+function startRec(name) {
+  const t0 = live.t.length ? live.t[live.t.length - 1] : boardNow;
+  rec = { name: name || $("sesName").value.trim() || ("Sesión " + new Date().toLocaleString("es-ES")), date: new Date().toISOString(),
+          t0, t: [], v: [], i: [] };
+  $("recBtn").textContent = "Detener"; $("recBtn").className = "danger";
+}
+function stopRec(ramp) {
+  if (!rec) return;
+  const round = (a, d) => a.map(x => isFinite(x) ? +x.toFixed(d) : null);
+  const s = { name: rec.name, date: rec.date, t: round(rec.t, 3), v: round(rec.v, 4), i: round(rec.i, 5) };
+  if (ramp && ramp.length) s.ramp = ramp;
+  rec = null;
+  $("recBtn").textContent = "Grabar"; $("recBtn").className = "primary"; $("sesName").value = "";
+  if (s.t.length > 1) { sessions.unshift(s); saveSessions(); }
+  renderSessions();
+}
+$("recBtn").onclick = () => rec ? stopRec() : startRec();
+function csvOf(s) {
+  let out = "t_s,voltage_V,current_A\n";
+  for (let k = 0; k < s.t.length; k++) out += s.t[k] + "," + (s.v[k] ?? "") + "," + (s.i[k] ?? "") + "\n";
+  if (s.ramp) { out += "\nramp_set_V,voltage_V,current_A,mode\n"; s.ramp.forEach(r => out += r.set + "," + r.v + "," + r.i + "," + (r.cc ? "CC" : "CV") + "\n"); }
+  return out;
+}
+function download(s) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csvOf(s)], { type: "text/csv" }));
+  a.download = s.name.replace(/[^\w.-]+/g, "_") + ".csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function renderSessions() {
+  const ul = $("sesList"); ul.replaceChildren();
+  sessions.forEach((s, k) => {
+    const li = document.createElement("li");
+    const name = document.createElement("span"); name.className = "name";
+    name.textContent = s.name;
+    const meta = document.createElement("span"); meta.className = "muted small";
+    meta.textContent = fmt(s.t[s.t.length - 1] || 0, 1) + " s";
+    const mk = (txt, on, fn, title) => { const b = document.createElement("button"); b.className = "small"; b.textContent = txt;
+      b.setAttribute("aria-pressed", on ? "true" : "false"); if (on) b.style.outline = "2px solid var(--accent)"; b.title = title; b.onclick = fn; return b; };
+    li.append(name, meta,
+      mk("A", selA === k, () => { selA = selA === k ? null : k; if (selB === selA) selB = null; setView("sessions"); renderSessions(); }, "Mostrar como sesión A"),
+      mk("B", selB === k, () => { selB = selB === k ? null : k; if (selB === selA) selA = null; setView("sessions"); renderSessions(); }, "Comparar como sesión B"),
+      mk("CSV", false, () => download(s), "Descargar CSV"),
+      mk("Borrar", false, () => { sessions.splice(k, 1); selA = selB = null; saveSessions(); renderSessions(); }, "Borrar"));
+    ul.append(li);
+  });
+  if (!sessions.length) { const li = document.createElement("li"); li.className = "muted small"; li.textContent = "Todavía no hay sesiones."; ul.append(li); }
+}
+
+// ---------------- charts ----------------
+let view = "live", win = 30;
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
+document.querySelectorAll("[data-win]").forEach(b => b.onclick = () => {
+  win = +b.dataset.win; document.querySelectorAll("[data-win]").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+function setView(v) {
+  view = v;
+  document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === v));
+  $("winGroup").style.visibility = v === "live" ? "visible" : "hidden";
+}
+
+function niceTicks(lo, hi, n) {
+  const span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / mag;
+  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag;
+  const out = []; for (let x = Math.ceil(lo / step) * step; x <= hi + step * 1e-6; x += step) out.push(+x.toFixed(10));
+  return { ticks: out, step };
+}
+function decimals(step) { return Math.max(0, Math.min(5, -Math.floor(Math.log10(step) + 1e-9))); }
+
+// Series for the current view: [{name, color, t[], y[]}] per chart, plus the x range
+function seriesFor(key) {
+  if (view === "live") {
+    const t1 = boardClock() || (live.t.length ? live.t[live.t.length - 1] : 0);
+    return { x0: t1 - win, x1: t1, rel: t1, list: [{ name: "En vivo", color: css("--series-1"), t: live.t, y: live[key] }] };
+  }
+  const list = [];
+  if (selA != null && sessions[selA]) list.push({ name: "A · " + sessions[selA].name, color: css("--series-1"), t: sessions[selA].t, y: sessions[selA][key] });
+  if (selB != null && sessions[selB]) list.push({ name: "B · " + sessions[selB].name, color: css("--series-2"), t: sessions[selB].t, y: sessions[selB][key] });
+  let x1 = 1; list.forEach(s => { if (s.t.length) x1 = Math.max(x1, s.t[s.t.length - 1]); });
+  return { x0: 0, x1, rel: 0, list };
+}
+function lowerBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
+
+let hoverX = null;
+function draw(canvas, key, unit, digits) {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const S = seriesFor(key);
+  const L = 56, R = 70, T = 8, B = 24, pw = W - L - R, ph = H - T - B;
+  // y range over the visible data
+  let lo = Infinity, hi = -Infinity;
+  S.list.forEach(s => { const a = lowerBound(s.t, S.x0); for (let k = a; k < s.t.length; k++) { const y = s.y[k]; if (y != null && isFinite(y)) { if (y < lo) lo = y; if (y > hi) hi = y; } } });
+  if (!isFinite(lo)) { lo = 0; hi = 1; }
+  if (lo > 0 && lo < (hi - lo) * 2) lo = 0;               // keep zero in view unless far away
+  if (hi - lo < (key === "i" ? 0.01 : 0.05)) { const c = (hi + lo) / 2, h = key === "i" ? 0.005 : 0.025; lo = Math.max(lo < 0 ? -Infinity : 0, c - h); hi = c + h; if (lo === hi) hi = lo + 1; }
+  const yt = niceTicks(lo, hi, 4); lo = Math.min(lo, yt.ticks[0]); hi = Math.max(hi, yt.ticks[yt.ticks.length - 1]);
+  const X = x => L + (x - S.x0) / (S.x1 - S.x0) * pw, Y = y => T + (1 - (y - lo) / (hi - lo)) * ph;
+  // grid and axes (hairline, recessive)
+  g.font = "12px system-ui, sans-serif"; g.textBaseline = "middle"; g.lineWidth = 1;
+  const yd = decimals(yt.step);
+  yt.ticks.forEach(v => { const y = Math.round(Y(v)) + .5; g.strokeStyle = css("--grid"); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.fillStyle = css("--text-secondary"); g.textAlign = "right"; g.fillText(fmt(v, yd) + " " + unit, L - 6, y); });
+  const xt = niceTicks(S.x0 - S.rel, S.x1 - S.rel, 6), xd = decimals(xt.step);
+  g.textAlign = "center"; g.textBaseline = "top";
+  xt.ticks.forEach(v => { const x = X(v + S.rel); if (x < L - 1 || x > L + pw + 1) return; g.fillStyle = css("--text-secondary");
+    g.fillText(view === "live" ? (v === 0 ? "ahora" : fmt(v, xd) + " s") : fmt(v, xd) + " s", x, T + ph + 6); });
+  g.strokeStyle = css("--axis"); g.beginPath(); g.moveTo(L, Math.round(Y(Math.max(lo, Math.min(hi, 0)))) + .5); g.lineTo(L + pw, Math.round(Y(Math.max(lo, Math.min(hi, 0)))) + .5); g.stroke();
+  // lines: min/max per pixel column keeps spikes visible
+  g.save(); g.beginPath(); g.rect(L, T - 2, pw, ph + 4); g.clip();
+  S.list.forEach(s => {
+    g.strokeStyle = s.color; g.lineWidth = 2; g.lineJoin = g.lineCap = "round"; g.beginPath();
+    let pen = false, col = -1, mn = 0, mx = 0, a = Math.max(0, lowerBound(s.t, S.x0) - 1);
+    for (let k = a; k < s.t.length; k++) {
+      const y = s.y[k]; if (y == null || !isFinite(y)) { pen = false; continue; }
+      const px = Math.round(X(s.t[k])), py = Y(y);
+      if (px === col && pen) { if (py < mn) { mn = py; g.lineTo(px, py); } if (py > mx) { mx = py; g.lineTo(px, py); } continue; }
+      col = px; mn = mx = py; if (pen) g.lineTo(px, py); else { g.moveTo(px, py); pen = true; }
+    }
+    g.stroke();
+  });
+  g.restore();
+  // end dot + direct label (value at the end of each line)
+  S.list.forEach((s, n) => {
+    let k = s.t.length - 1; while (k >= 0 && !(s.y[k] != null && isFinite(s.y[k]))) k--;
+    if (k < 0 || s.t[k] < S.x0) return;
+    const x = Math.min(X(s.t[k]), L + pw), y = Y(s.y[k]);
+    g.fillStyle = css("--surface-1"); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill();
+    g.fillStyle = s.color; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill();
+    g.fillStyle = css("--text-primary"); g.textAlign = "left"; g.textBaseline = "middle"; g.font = "600 12px system-ui, sans-serif";
+    g.fillText(fmt(s.y[k], digits), L + pw + 8, Math.max(T + 6, Math.min(T + ph - 6, y + (S.list.length > 1 ? (n ? 8 : -8) : 0))));
+  });
+  // crosshair
+  if (hoverX != null && hoverX >= S.x0 && hoverX <= S.x1) {
+    const x = Math.round(X(hoverX)) + .5; g.strokeStyle = css("--text-secondary"); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke();
+  }
+  canvas._geo = { L, pw, x0: S.x0, x1: S.x1 };
+}
+function valueAt(s, x) {
+  let k = lowerBound(s.t, x); if (k >= s.t.length) k = s.t.length - 1; if (k > 0 && x - s.t[k - 1] < s.t[k] - x) k--;
+  return k >= 0 && Math.abs(s.t[k] - x) < 0.5 ? s.y[k] : null;   // no data nearby: "–"
+}
+// The pointer is kept and the readout recomputed every frame: in the live view the chart scrolls under it
+let hoverPt = null;
+function onHover(ev) { hoverPt = { c: ev.currentTarget, x: ev.clientX, y: ev.clientY }; updateTip(); }
+function updateTip() {
+  if (!hoverPt) return;
+  const c = hoverPt.c, geo = c._geo; if (!geo) return;
+  const ev = { clientX: hoverPt.x, clientY: hoverPt.y };
+  const r = c.getBoundingClientRect(), fx = (ev.clientX - r.left - geo.L) / geo.pw;
+  if (fx < 0 || fx > 1) { hoverX = null; $("tip").style.display = "none"; return; }
+  hoverX = geo.x0 + fx * (geo.x1 - geo.x0);
+  const SI = seriesFor("i"), SV = seriesFor("v"), tip = $("tip");
+  tip.replaceChildren();
+  const head = document.createElement("div"); head.className = "muted";
+  head.textContent = view === "live" ? fmt(hoverX - SI.rel, 2) + " s" : "t = " + fmt(hoverX, 2) + " s";
+  tip.append(head);
+  SI.list.forEach((s, n) => {
+    const row = document.createElement("div"), k = document.createElement("span"); k.className = "k"; k.style.background = s.color;
+    const val = document.createElement("span"); val.className = "v";
+    val.textContent = fmt(valueAt(s, hoverX), 4) + " A · " + fmt(valueAt(SV.list[n], hoverX), 3) + " V";
+    const nm = document.createElement("span"); nm.className = "muted"; nm.textContent = "  " + s.name;
+    row.append(k, val, nm); tip.append(row);
+  });
+  tip.style.display = "block";
+  const tx = Math.min(ev.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  tip.style.left = tx + "px"; tip.style.top = (ev.clientY + 14) + "px";
+}
+function hideTip() { hoverX = null; hoverPt = null; $("tip").style.display = "none"; }
+["cI", "cV"].forEach(id => { $(id).addEventListener("pointermove", onHover); $(id).addEventListener("pointerleave", hideTip); });
+
+let legendSig = "";
+function renderLegend() {
+  const S = seriesFor("i"), sig = view + "|" + S.list.map(s => s.name + s.color).join("|");
+  if (sig === legendSig) return;
+  legendSig = sig;
+  const lg = $("legend"); lg.replaceChildren();
+  if (view === "sessions" && !S.list.length) { lg.textContent = "Elige una sesión A (y opcionalmente B) en la lista de sesiones."; return; }
+  if (S.list.length < 2) return;   // one series: the chart title says what it is
+  S.list.forEach(s => { const sp = document.createElement("span"), k = document.createElement("i"); k.style.background = s.color;
+    sp.append(k, document.createTextNode(s.name)); lg.append(sp); });
+}
+let tableTick = 0;
+function renderTable() {
+  if (!$("dataTable").closest("details").open || (tableTick++ % 10)) return;
+  const S = seriesFor("i"), SV = seriesFor("v"), t = document.createElement("table"), h = t.createTHead().insertRow();
+  ["Tiempo (s)", "Serie", "Corriente (A)", "Tensión (V)"].forEach(x => { const th = document.createElement("th"); th.textContent = x; h.append(th); });
+  const b = t.createTBody();
+  S.list.forEach((s, n) => {
+    const a = lowerBound(s.t, S.x0), step = Math.max(1, Math.floor((s.t.length - a) / 100));
+    for (let k = a; k < s.t.length; k += step) { const tr = b.insertRow();
+      [fmt(s.t[k] - S.rel, 2), s.name, fmt(s.y[k], 4), fmt(SV.list[n].y[k], 3)].forEach(x => tr.insertCell().textContent = x); }
+  });
+  $("dataTable").replaceChildren(t);
+}
+function frame() {
+  updateTip();
+  draw($("cI"), "i", "A", 4); draw($("cV"), "v", "V", 3); renderLegend(); renderTable();
+  requestAnimationFrame(frame);
+}
+
+showTokenBanner(!token);
+renderSessions();
+pollSamples(); pollStatus();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

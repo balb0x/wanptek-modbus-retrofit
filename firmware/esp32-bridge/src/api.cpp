@@ -124,6 +124,32 @@ void hStatus() { sendJson(200, statusJson()); }
 
 void hEvents() { sendJson(200, events(srv->hasArg("after") ? srv->arg("after").toInt() : 0)); }
 
+// Fast INA226 points for the charts: {"from":seq,"to":seq,"last":seq,"ms":[..],"v":[..],"i":[..]}
+// "from" > after+1 means the client fell behind and points were lost (ring of 30 s).
+void hSamples() {
+  uint32_t after = srv->hasArg("after") ? srv->arg("after").toInt() : 0;
+  static ina::Point pts[300];
+  uint32_t last;
+  int n = ina::history(after, pts, 300, last);
+  String ms, v, i;
+  ms.reserve(n * 8);
+  v.reserve(n * 7);
+  i.reserve(n * 8);
+  char b[16];
+  for (int k = 0; k < n; k++) {
+    if (k) { ms += ','; v += ','; i += ','; }
+    ms += String(pts[k].ms);
+    snprintf(b, sizeof b, "%.4f", pts[k].v);
+    v += b;
+    snprintf(b, sizeof b, "%.5f", pts[k].i);
+    i += b;
+  }
+  String out = "{\"from\":" + String(n ? pts[0].seq : last + 1) + ",\"to\":" + String(n ? pts[n - 1].seq : last) +
+               ",\"last\":" + String(last) + ",\"now\":" + String(millis()) + ",\"ms\":[" + ms + "],\"v\":[" + v +
+               "],\"i\":[" + i + "]}";
+  sendJson(200, out);
+}
+
 void hOutput() {
   if (!authorized()) return;
   bool on, bad = false;
@@ -228,6 +254,7 @@ void routes(WebServer &server) {
   server.on("/api/status", HTTP_GET, hStatus);
   server.on("/events", HTTP_GET, hEvents);
   server.on("/api/events", HTTP_GET, hEvents);
+  server.on("/api/samples", HTTP_GET, hSamples);
   server.on("/api/output", HTTP_POST, hOutput);
   server.on("/api/set", HTTP_POST, hSet);
   server.on("/api/arm", HTTP_POST, hArm);

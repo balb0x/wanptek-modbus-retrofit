@@ -98,6 +98,10 @@ void handle(String line, Print &o) {
       for (int k = 0; k < m.badLen && k < (int)sizeof m.badBytes; k++) o.printf(" %02X", m.badBytes[k]);
       o.println();
     }
+  } else if (cmd == "mbscan") {
+    o.println("scanning 4 speeds x IDs 0-31, about a minute...");
+    const char *r = ctl::scan();
+    o.println(r);
   } else if (cmd == "poll" && arg.length()) {
     ctl::setPollInterval(arg.toInt());
     o.printf("poll every %lu ms\n", (unsigned long)ctl::pollInterval());

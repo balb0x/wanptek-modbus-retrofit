@@ -617,3 +617,25 @@ Tested 2026-12-08 with a JSON-RPC script: 401 without token, 403 with a foreign 
 method/tool errors, range check through the limits, measure at 0.5 A in CC (avg 0.4954 A, 415 samples/s),
 ramp 0.5→2 V (all CC at 0.496 A into the shorting cable), auto-off after 20 s idle.
 Claude Code: `claude mcp add --transport http wanptek http://wanptek.local/mcp --header "Authorization: Bearer <token>"`.
+
+## Main firmware, layer 4 (2026-12-08): web interface
+
+`web/index.html` (edited as a normal page; `embed_web.py` gzips it into the generated `src/web_page.h`,
+36 kB → 11.6 kB). Live charts of the INA226 at 50 points/s (`/api/samples`, 30 s ring on the board, up to 10 min in
+the browser): current and voltage in two charts with a shared time axis (no dual axis), synced crosshair tooltip,
+end-value labels, table view. Controls (token kept in the browser's localStorage), voltage ramp run by the page
+step by step through the API (result table + session), safety limits, events. Sessions are recorded in the
+browser (localStorage), compared as A/B overlays and exported to CSV. Palette: dataviz reference steps, dark and
+light both validated (light orange below 3:1: covered by end labels and the table view).
+Not yet tested: the controls (the Modbus link was down at the time).
+
+**Modbus dropout seen again (2026-12-08, ~310 s after boot, output off, no requests in progress):** only timeouts
+(no invalid replies), it did not come back after reopening the ESP32 UART nor after rebooting the ESP32 → the MS51
+stopped answering. The original firmware switches to SFR page 1 only in its init routine (0x1EA5, called from
+0x2018), so the patch's main-loop `MOV SBUF1` is not suspected of hitting page 1. To check: whether the panel still
+works and whether a mains power cycle of the supply brings the link back.
+Follow-up: the mains power cycle did NOT bring the link back (so not an MS51 RAM state), nothing was touched, and
+the link came back ~2 s after `mbscan` (frames at 2400–19200 bps, IDs 0–31, UART reopened); reopening the UART at
+the same speed had not helped. Cause still unknown (a logic analyser on S/D during a dropout would settle it).
+Firmware now repeats that sequence automatically when the link has been down > 10 s (every 30 s) and logs whether
+it came back after it ("after N recovery attempt(s)").

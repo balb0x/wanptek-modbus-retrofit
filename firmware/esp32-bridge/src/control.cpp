@@ -30,7 +30,7 @@ void gate(bool on) {
 }
 
 // ---------------- requests from other tasks ----------------
-enum class Op : uint8_t { None, Out, SetV, SetI, Arm, Disarm, Rearm, Apply };
+enum class Op : uint8_t { None, Out, SetV, SetI, Arm, Disarm, Rearm, Apply, Scan };
 struct Request {
   Op op;
   float val;
@@ -43,7 +43,7 @@ uint32_t nextId = 0;
 SemaphoreHandle_t callerLock, doneSem;
 TaskHandle_t task_ = nullptr;
 
-const char *request(Op op, float val) {
+const char *request(Op op, float val, uint32_t timeoutMs = 15000) {
   xSemaphoreTake(callerLock, portMAX_DELAY);
   portENTER_CRITICAL(&stLock);
   uint32_t id = ++nextId;
@@ -52,7 +52,7 @@ const char *request(Op op, float val) {
   xTaskNotifyGive(task_);
   const char *res = "timeout";
   uint32_t t0 = millis();
-  while (millis() - t0 < 15000) {
+  while (millis() - t0 < timeoutMs) {
     if (xSemaphoreTake(doneSem, pdMS_TO_TICKS(250)) != pdTRUE) continue;
     portENTER_CRITICAL(&stLock);
     bool mine = doneId == id;
@@ -79,7 +79,7 @@ void uartOpen() {
   Serial1.begin(settings.baud, SERIAL_8N1, pins::MS_RX, pins::MS_TX);
 }
 
-constexpr uint32_t MB_TIMEOUT_MS = 1000;  // the MS51 answers from its main loop, which can be slow
+uint32_t mbTimeoutMs = 1000;  // the MS51 answers within ~10 ms; generous margin. Shortened during a scan
 MbStats stats_{};
 uint32_t pollMs = 200;
 
@@ -104,7 +104,7 @@ bool xfer(uint8_t *req, size_t len, uint8_t *r, size_t want, uint8_t &exc) {
     Serial1.flush();
     size_t n = 0;
     uint32_t t0 = millis(), last = t0, first = 0;
-    while (n < want && millis() - t0 < MB_TIMEOUT_MS) {
+    while (n < want && millis() - t0 < mbTimeoutMs) {
       if (Serial1.available()) {
         if (!n) first = millis() - t0;
         r[n++] = Serial1.read();
@@ -366,6 +366,56 @@ void enforceLimits(const Supply &s) {
   }
 }
 
+// Link recovery seen to work once (2026-12-08): the link had been silent for minutes, through a power cycle,
+// and came back right after a scan sent frames at other speeds and reopened the UART. Repeat that.
+void recoverLink() {
+  const long others[] = {4800, 9600, 19200};
+  long keep = settings.baud;
+  mbTimeoutMs = 150;
+  for (long b : others) {
+    if (b == keep) continue;
+    settings.baud = b;
+    uartOpen();
+    uint8_t req[8] = {0, 0x03, 0x00, 0x00, 0x00, 0x08};
+    uint8_t r[21], exc;
+    xfer(req, 6, r, 21, exc);
+  }
+  settings.baud = keep;
+  mbTimeoutMs = 1000;
+  uartOpen();
+}
+
+// Tries every speed of the supply menu with IDs 0..31 (one read each) and reports who answers.
+const char *doScan() {
+  static char out[160];
+  const long bauds[] = {2400, 4800, 9600, 19200};
+  mbTimeoutMs = 150;
+  long keepBaud = settings.baud;
+  int keepId = settings.id;
+  out[0] = 0;
+  for (long b : bauds) {
+    settings.baud = b;
+    uartOpen();
+    for (int id = 0; id <= 31; id++) {
+      settings.id = id;
+      uint8_t req[8] = {0, 0x03, 0x00, 0x00, 0x00, 0x08};
+      uint8_t r[21], exc;
+      bool ok = xfer(req, 6, r, 21, exc);
+      if (ok || exc) {
+        size_t n = strlen(out);
+        snprintf(out + n, sizeof out - n, "%s%ld bps ID %d%s", n ? ", " : "", b, id, exc ? " (exception)" : "");
+      }
+      if (!ok) checkTrip();
+    }
+  }
+  settings.baud = keepBaud;
+  settings.id = keepId;
+  mbTimeoutMs = 1000;
+  uartOpen();
+  if (!out[0]) return "nobody answered at 2400/4800/9600/19200 bps, IDs 0-31";
+  return out;
+}
+
 void handleRequest() {
   portENTER_CRITICAL(&stLock);
   Request rq = pending;
@@ -380,6 +430,7 @@ void handleRequest() {
     case Op::Arm: res = doArm("request"); break;
     case Op::Disarm: res = doDisarm(); break;
     case Op::Rearm: res = doRearm("request"); break;
+    case Op::Scan: res = doScan(); break;
     case Op::Apply:
       uartOpen();
       res = ina::setTrip(settings.tripA) ? nullptr : "INA226 did not accept the trip limit";
@@ -415,9 +466,24 @@ void task(void *) {
       sup.link = false;
       portEXIT_CRITICAL(&stLock);
     }
-    if (up != linkWas) ev(up ? "Modbus link up (%ld bps, ID %d)" : "Modbus link lost (%ld bps, ID %d)",
-                          settings.baud, settings.id);
+    static uint32_t downSince = 0, lastRecovery = 0, recoveries = 0;
+    if (up != linkWas) {
+      if (up && recoveries)
+        ev("Modbus link up (%ld bps, ID %d) after %lu recovery attempt(s), down %lu s", settings.baud, settings.id,
+           (unsigned long)recoveries, (unsigned long)((millis() - downSince) / 1000));
+      else
+        ev(up ? "Modbus link up (%ld bps, ID %d)" : "Modbus link lost (%ld bps, ID %d)", settings.baud, settings.id);
+      if (!up) downSince = millis();
+      recoveries = 0;
+    }
     linkWas = up;
+    if (!up && millis() - downSince > 10000 && millis() - lastRecovery > 30000) {
+      lastRecovery = millis();
+      recoveries++;
+      ev("Modbus link down for %lu s: recovery attempt %lu (frames at other speeds, UART reopened)",
+         (unsigned long)((millis() - downSince) / 1000), (unsigned long)recoveries);
+      recoverLink();
+    }
     if (!bootDone && (up || millis() > 4000)) {
       bootDone = true;
       if (armNow() == Arm::Disarmed)
@@ -496,5 +562,6 @@ const char *arm() { return request(Op::Arm, 0); }
 const char *disarm() { return request(Op::Disarm, 0); }
 const char *rearm() { return request(Op::Rearm, 0); }
 const char *applySettings() { return request(Op::Apply, 0); }
+const char *scan() { return request(Op::Scan, 0, 180000); }
 
 }  // namespace ctl
