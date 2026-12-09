@@ -15,9 +15,9 @@
 
 </div>
 
-I bought a **Wanptek APS3010** (30 V / 10 A) bench power supply because it was said to have a hidden serial port for PC control. The port turned out to be dead: the firmware never enables it. This repo is how I unlocked it, by reverse engineering the firmware and patching a Modbus-RTU slave into it. It most likely works on WPS3010 units with the same 5-pin `V S G D R` port too (not tested yet). After that comes a custom internal board (Wi-Fi, web UI, fast measurement, hardware cut-off) and, as a plan, an MCP server on that board so Claude Code can drive the supply directly.
+I bought a **Wanptek APS3010** (30 V / 10 A) bench power supply because it was said to have a hidden serial port for PC control. The port turned out to be dead: the firmware never enables it. This repo is how I unlocked it, by reverse engineering the firmware and patching a Modbus-RTU slave into it. It most likely works on WPS3010 units with the same 5-pin `V S G D R` port too (not tested yet). After that came a custom internal board (Wi-Fi, web UI, fast measurement, hardware cut-off) that also runs an MCP server, so Claude Code can drive the supply directly.
 
-![Display board with the V S G D R header](docs/assets/img/display-board-back.jpg)
+<p align="center"><img src="docs/assets/img/supply-finished.jpg" alt="The APS3010 with the Wi-Fi bridge inside" width="420"></p>
 
 **Full write-up:** see the project page (GitHub Pages, built from [`docs/`](docs/index.md)).
 
@@ -25,10 +25,12 @@ I bought a **Wanptek APS3010** (30 V / 10 A) bench power supply because it was s
 
 | Path | Contents |
 |---|---|
-| [`tools/`](tools) | PC-side Python: serial probe/scan, `wanptek_ctl.py` control CLI (read, set, monitor, ramps to CSV), ramp plotter |
+| [`tools/`](tools) | PC-side Python: serial probe/scan, `wanptek_ctl.py` control CLI (read, set, monitor, ramps to CSV), ramp plotter, `bridge_console.py` and `bridge_api.py` clients for the Wi-Fi bridge |
 | [`firmware/analysis/`](firmware/analysis) | Recursive 8051 disassembler and analysis notes of the original firmware |
 | [`firmware/patch/`](firmware/patch) | Modbus-RTU slave in 8051 assembly, image builder with safety checks, simulator tests |
 | [`firmware/icp-esp32/`](firmware/icp-esp32) | Patch to use an ESP32 as a Nuvoton ICP programmer (dump and flash the MS51) |
+| [`firmware/esp32-bridge/`](firmware/esp32-bridge) | ESP32-S3 firmware of the bridge board: Modbus master, INA226, cut-off, web page, HTTP API, MCP server, OTA |
+| [`firmware/esp32-bringup/`](firmware/esp32-bringup) | Minimal firmware used to test the first assembled board |
 | [`hardware/`](hardware) | KiCad 10 project of the Wi-Fi bridge board, the Python scripts that generate it, BOMs for DigiKey and TME |
 | [`docs/`](docs) | The write-up (GitHub Pages) |
 
@@ -39,10 +41,10 @@ I bought a **Wanptek APS3010** (30 V / 10 A) bench power supply because it was s
    and the disassembly showed **no UART code at all**.
 3. A ~930-byte **Modbus-RTU slave** was written in the free flash and hooked in with four 3-byte jumps. It
    was tested in a simulator, flashed, and it works over a USB-serial adapter.
-4. Next: an internal board with an **ESP32-S3**, a fast **INA226** monitor on a Kelvin shunt, and a
-   **hardware-tripped MOSFET cut-off**.
-5. Planned: an **MCP server** on the ESP32, so Claude Code can control the supply over Wi-Fi with nothing
-   installed on the PC.
+4. Then an internal board: an **ESP32-S3**, a fast **INA226** monitor on a Kelvin shunt, and a
+   **hardware-tripped MOSFET cut-off**. It's built and running inside the supply.
+5. The ESP32 serves a **web page** with live charts, ramps and recorded sessions, an **HTTP API**, and an
+   **MCP server**, so Claude Code can control the supply over Wi-Fi with nothing installed on the PC.
 
 Developed with AI assistance (Claude Code). See the write-up for details.
 

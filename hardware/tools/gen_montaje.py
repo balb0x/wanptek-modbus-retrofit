@@ -1,11 +1,11 @@
-"""Plan de montaje en HTML de la placa Wi-Fi (Python de KiCad).
+"""HTML assembly plan for the Wi-Fi board (KiCad's Python).
 
-Uso:  "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" gen_montaje.py
-Lee la placa (posiciones, pads y patio de cada huella) y el pedido de TME (BOM_TME_detalle.csv) y escribe
-WanptekWifiBridge/montaje/plan-montaje.html: pasos de colocación sobre la pasta con un mapa de la placa por paso,
-soldadura a mano, revisión sin tensión, primer arranque, pruebas en banco e instalación en la fuente.
-El progreso (piezas colocadas y pruebas hechas) se guarda en el navegador (localStorage).
-El iBOM (placa-wifi-ibom.html) se genera aparte con el plugin InteractiveHtmlBom.
+Usage:  "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" gen_montaje.py
+Reads the board (position, pads and courtyard of each footprint) and the TME order (BOM_TME_detalle.csv) and writes
+WanptekWifiBridge/montaje/plan-montaje.html: placement steps on the paste with a board map per step,
+hand soldering, unpowered checks, first power-up, bench tests and installation in the supply.
+Progress (parts placed and tests done) is kept in the browser (localStorage).
+The iBOM (placa-wifi-ibom.html) is generated separately with the InteractiveHtmlBom plugin.
 """
 import csv
 import json
@@ -22,195 +22,198 @@ OUT_DIR = os.path.join(PROJ, "montaje")
 OUT = os.path.join(OUT_DIR, "plan-montaje.html")
 BOM_TME = os.path.join(PROJ, "fabricacion", "BOM_TME_detalle.csv")
 
-KIND = {"R": "Resistencia", "C": "Condensador", "D": "Diodo", "L": "Bobina", "FB": "Ferrita", "F": "Fusible PTC",
-        "Q": "Transistor", "U": "Integrado", "J": "Conector", "RS": "Shunt"}
+KIND = {"R": "Resistor", "C": "Capacitor", "D": "Diode", "L": "Inductor", "FB": "Ferrite bead", "F": "PTC fuse",
+        "Q": "Transistor", "U": "IC", "J": "Connector", "RS": "Shunt"}
 
 PKG = {"R_0603_1608Metric": "0603", "C_0603_1608Metric": "0603", "C_0805_2012Metric": "0805",
        "L_0805_2012Metric": "0805", "C_1206_3216Metric": "1206", "LED_0603_1608Metric": "0603",
-       "D_SOD-123": "SOD-123", "D_SMB": "SMB", "Fuse_1812_4532Metric": "1812", "CP_Elec_6.3x5.4": "6,3 × 5,4",
+       "D_SOD-123": "SOD-123", "D_SMB": "SMB", "Fuse_1812_4532Metric": "1812", "CP_Elec_6.3x5.4": "6.3 × 5.4",
        "TSOT-23-6": "TSOT-23-6", "SOT-23": "SOT-23", "TSSOP-10_3x3mm_P0.5mm": "VSSOP-10",
        "Infineon_PG-TDSON-8_6.15x5.15mm": "PG-TDSON-8", "L_DDY_SFE4030A": "4 × 4",
-       "R_Shunt_2512_Kelvin_Bourns_CRE2512": "2512", "ESP32-S3-WROOM-1U": "módulo",
+       "R_Shunt_2512_Kelvin_Bourns_CRE2512": "2512", "ESP32-S3-WROOM-1U": "module",
        "USB_C_Receptacle_HRO_TYPE-C-31-M-12_GCT_USB4105": "USB-C", "JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical": "JST XH",
-       "Faston_6.3mm_Xucheng_EST026": "Faston 6,3", "PinSocket_1x05_P2.54mm_Vertical": "hembra 1×5"}
+       "Faston_6.3mm_Xucheng_EST026": "Faston 6.3", "PinSocket_1x05_P2.54mm_Vertical": "female 1×5"}
 
-LABEL = {"U1": "AP63200", "Q1": "BSC028N06NS", "U2": "ESP32-S3-WROOM-1U", "U4": "INA226", "J1": "JST XH 2 p", "J2": "USB-C",
-         "J4": "Zócalo VSGDR", "J5": "Faston", "FB1": "Ferrita 600 Ω", "F1": "PTC 0,75 A", "D5": "LED rojo",
-         "RS1": "2 mΩ"}
+LABEL = {"U1": "AP63200", "Q1": "BSC028N06NS", "U2": "ESP32-S3-WROOM-1U", "U4": "INA226", "J1": "JST XH 2-pin",
+         "J2": "USB-C", "J4": "VSGDR socket", "J5": "Faston", "FB1": "Ferrite 600 Ω", "F1": "PTC 0.75 A",
+         "D5": "Red LED", "RS1": "2 mΩ"}
 
-# Pasos de colocación. Cada línea: (referencias, nota). Las líneas con el mismo valor y huella van juntas.
+# Placement steps. Each line: (references, note). Lines with the same value and footprint go together.
 STAGES = [
-    dict(id="fino", title="Lo fino, con la pasta recién puesta", where="Toda la placa", kind="cama",
-         tip="Empieza por U4: es la única pieza de paso 0,5 mm y la que más precisión pide. "
-             "Todos los integrados llevan el pin 1 marcado en la serigrafía.",
+    dict(id="fino", title="Fine-pitch parts, with the paste just applied", where="Whole board", kind="cama",
+         tip="Start with U4: it is the only 0.5 mm pitch part and the one that needs the most precision. "
+             "Every IC has pin 1 marked on the silkscreen.",
          lines=[
-             (["U4"], "Pin 1 (punto) arriba a la derecha: las patas 1-5 miran hacia el módulo. Paso de 0,5 mm: "
-                      "céntrala con el microscopio antes de soltarla."),
-             (["U1"], "Pin 1 (FB) arriba a la izquierda. Girado 180° también encaja en los pads y se rompe al alimentarlo: "
-                      "busca el punto o el bisel con lupa."),
-             (["Q1", "Q2"], "Q1: las cuatro patas (1-3 fuente, 4 puerta) hacia abajo y la lengüeta de drenador hacia "
-                            "arriba. Q2 al revés: patas hacia arriba. Las fuentes de los dos quedan enfrentadas. "
-                            "No añadas pasta al pad grande: el MOSFET flotaría y se saldría de las patas."),
-             (["Q4", "Q5"], "SOT-23: la pata sola (drenador) a la izquierda."),
+             (["U4"], "Pin 1 (dot) at the top right: pins 1-5 face the module. 0.5 mm pitch: "
+                      "centre it under the microscope before letting go."),
+             (["U1"], "Pin 1 (FB) at the top left. Rotated 180° it also fits the pads and dies at power-up: "
+                      "look for the dot or the bevel with a magnifier."),
+             (["Q1", "Q2"], "Q1: the four leads (1-3 source, 4 gate) facing down and the drain tab facing "
+                            "up. Q2 the other way round: leads facing up. The sources of both face each other. "
+                            "Do not add paste to the large pad: the MOSFET would float and lift off its leads."),
+             (["Q4", "Q5"], "SOT-23: the single lead (drain) on the left."),
          ]),
-    dict(id="modulo", title="Módulo ESP32-S3 y USB-C", where="Arriba a la derecha", kind="cama",
-         tip="El módulo es MSL 3: si la bolsa lleva días abierta, hornéalo antes (según la etiqueta de la bolsa).",
+    dict(id="modulo", title="ESP32-S3 module and USB-C", where="Top right", kind="cama",
+         tip="The module is MSL 3: if its bag has been open for days, bake it first (as per the bag label).",
          lines=[
-             (["U2"], "Conector u.FL hacia arriba (hacia el USB-C) y pin 1 arriba a la izquierda. Alinea las almenas "
-                      "mirando dos esquinas opuestas al microscopio. El pad de masa central ya lleva la pasta en "
-                      "cuadrícula de la plantilla."),
-             (["J2"], "Las espigas de plástico entran en sus agujeros y centran el conector; la boca queda enrasada "
-                      "con el borde. Las cuatro patas de la carcasa se sueldan a mano en el paso 7."),
+             (["U2"], "u.FL connector facing up (towards the USB-C) and pin 1 at the top left. Align the castellations "
+                      "by checking two opposite corners under the microscope. The central ground pad already has the "
+                      "stencil's grid of paste."),
+             (["J2"], "The plastic pegs go into their holes and centre the connector; the opening sits flush "
+                      "with the edge. The four shell legs are hand-soldered in step 7."),
          ]),
-    dict(id="alim", title="Alimentación", where="Arriba a la izquierda", kind="cama",
-         tip="Cadena de 12 V (F1 → FB1 → D3) y buck. Coloca primero el divisor de FB, que es el que fija los 3,3 V.",
+    dict(id="alim", title="Power", where="Top left", kind="cama",
+         tip="12 V chain (F1 → FB1 → D3) and buck. Place the FB divider first: it sets the 3.3 V.",
          lines=[
-             (["R28"], "Divisor de FB: R28 (30k1) es la de arriba. Cambiada con R27 la salida se queda en ~1 V y el "
-                       "módulo no arranca. Las 0603 casi no llevan marca: no mezcles las tiras."),
-             (["R27"], "Divisor de FB: R27 (93k1) es la de abajo, pegada al pin FB."),
-             (["C17"], "Condensador C0G de 56 pF en paralelo con R27."),
-             (["D3", "D4"], "Banda del cátodo a la izquierda (hacia VIN_BUCK, el nodo común del OR)."),
-             (["F1"], "Sin polaridad."),
-             (["FB1"], "Sin polaridad."),
+             (["R28"], "FB divider: R28 (30k1) is the top one. Swapped with R27 the output stays at ~1 V and the "
+                       "module does not start. 0603 parts are barely marked: do not mix up the tapes."),
+             (["R27"], "FB divider: R27 (93k1) is the bottom one, right next to the FB pin."),
+             (["C17"], "56 pF C0G capacitor in parallel with R27."),
+             (["D3", "D4"], "Cathode band on the left (towards VIN_BUCK, the common node of the OR)."),
+             (["F1"], "No polarity."),
+             (["FB1"], "No polarity."),
              (["C4", "C5"], ""),
              (["C2", "C3"], ""),
-             (["C6", "C7", "C8"], "Salida del buck, junto al módulo."),
+             (["C6", "C7", "C8"], "Buck output, next to the module."),
          ]),
-    dict(id="modpas", title="Alrededor del módulo", where="Centro y derecha", kind="cama",
-         tip="Desacoplo y arranque del ESP32, USB, los dos LED y las resistencias serie hacia el conector VSGDR.",
+    dict(id="modpas", title="Around the module", where="Centre and right", kind="cama",
+         tip="ESP32 decoupling and boot, USB, the two LEDs and the series resistors to the VSGDR header.",
          lines=[
              (["C9"], ""),
              (["C10"], ""),
              (["C11", "C13"], ""),
-             (["R2", "R3"], "R2: pull-up de EN. R3: pull-up de BOOT."),
-             (["R5", "R6"], "CC1 y CC2 del USB-C (5k1 a masa)."),
-             (["R7"], "Carcasa del USB a masa, en paralelo con C12."),
+             (["R2", "R3"], "R2: EN pull-up. R3: BOOT pull-up."),
+             (["R5", "R6"], "USB-C CC1 and CC2 (5k1 to ground)."),
+             (["R7"], "USB shell to ground, in parallel with C12."),
              (["C12"], ""),
-             (["R1", "R4"], "Resistencias de los LED."),
-             (["D5", "D6"], "Cátodo a masa: D5 con el cátodo a la izquierda, D6 a la derecha. Comprueba la polaridad "
-                            "de la tira con el polímetro en modo diodo (se enciende flojo) antes de colocar."),
-             (["R8", "R9", "R10"], "1 kΩ en serie hacia S, D y R del conector VSGDR."),
+             (["R1", "R4"], "LED resistors."),
+             (["D5", "D6"], "Cathode to ground: D5 with the cathode on the left, D6 on the right. Check the tape's "
+                            "polarity with the multimeter in diode mode (it lights faintly) before placing."),
+             (["R8", "R9"], "1 kΩ in series to S and D of the VSGDR header. R10 (to R): do not fit, an unpowered "
+                            "ESP32 clamps the MS51 reset low and the supply never starts (hardware/README.md, \"Known issues\")."),
          ]),
-    dict(id="medida", title="Medida y corte", where="Mitad de abajo", kind="cama",
-         tip="INA226 y su red, el driver discreto de puerta y el diodo del disparo por ALERT.",
+    dict(id="medida", title="Measurement and cut-off", where="Bottom half", kind="cama",
+         tip="INA226 and its network, the discrete gate driver and the ALERT trip diode.",
          lines=[
-             (["C14"], "Desacoplo del INA226, pegado a su pin 6."),
-             (["C15"], "Alimentación del driver (VDD_DRV)."),
+             (["C14"], "INA226 decoupling, right next to its pin 6."),
+             (["C15"], "Driver supply (VDD_DRV)."),
              (["R25", "R26"], ""),
-             (["R12", "R19", "R13"], "R12 y R19: pull-ups de SDA y SCL. R13: encendido suave de la puerta."),
+             (["R12", "R19", "R13"], "R12 and R19: SDA and SCL pull-ups. R13: gate soft turn-on."),
              (["R11", "R16", "R18"], ""),
              (["R15", "R17"], ""),
              (["R14"], ""),
-             (["D9"], "Banda del cátodo hacia abajo (hacia INA_ALERT). Al revés, el disparo por ALERT no abre el corte."),
+             (["D9"], "Cathode band facing down (towards INA_ALERT). Reversed, the ALERT trip does not open the cut-off."),
          ]),
-    dict(id="grande", title="Lo grande, y a la placa caliente", where="Toda la placa", kind="cama",
-         tip="Lo último antes de calentar, para que no estorbe al colocar lo pequeño. Después: placa caliente.",
+    dict(id="grande", title="Large parts, then onto the hot plate", where="Whole board", kind="cama",
+         tip="Last before heating, so they do not get in the way of the small parts. Then: hot plate.",
          lines=[
-             (["L1"], "Sin polaridad."),
-             (["C1"], "Electrolítico: el positivo a la izquierda, así que la marca negra del lado negativo queda a la "
-                      "derecha."),
-             (["RS1"], "Sin polaridad. Las dos tomas Kelvin pequeñas (arriba) solo llevan pasta, no componente."),
-             (["D7", "D8"], "Banda del cátodo hacia abajo, hacia el borde de la placa, en los dos."),
+             (["L1"], "No polarity."),
+             (["C1"], "Electrolytic: positive on the left, so the black stripe on the negative side is on the "
+                      "right."),
+             (["RS1"], "No polarity. The two small Kelvin taps (top) only get paste, no part."),
+             (["D7", "D8"], "Cathode band facing down, towards the board edge, on both."),
          ]),
-    dict(id="mano", title="A mano, con la placa ya fría", where="Conectores pasantes", kind="mano",
-         tip="Antes de nada, suelda las cuatro patas de la carcasa de J2 (USB-C). Los Faston van a planos de 2 oz por "
-             "las dos caras: precalienta la placa a ~130 °C en la placa caliente y usa una punta gorda a 380-400 °C. "
-             "Si el estaño no moja el agujero en 3-4 s, sube el precalentamiento, no la punta.",
+    dict(id="mano", title="By hand, with the board cooled down", where="Through-hole connectors", kind="mano",
+         tip="First of all, solder the four shell legs of J2 (USB-C). The Fastons go to 2 oz planes on "
+             "both sides: preheat the board to ~130 °C on the hot plate and use a large tip at 380-400 °C. "
+             "If the solder does not wet the hole in 3-4 s, raise the preheat, not the tip.",
          lines=[
-             (["J1"], "La pestaña de la carcasa hacia fuera de la placa, como en la serigrafía. Pin 1 = +12 V."),
-             (["J5", "J6", "J7", "J8"], "Perpendiculares a la placa y apoyados del todo: suelda una pata, endereza "
-                                        "y suelda la otra. Llenado completo del agujero (lleva 10 A)."),
-             (["J4"], "¡En la CARA DE ABAJO! Se mete por abajo y se suelda por arriba. Para que quede recta, enchufa "
-                      "una tira macho de 5 en el zócalo mientras sueldas. Comprueba que la serigrafía V S G D R de la "
-                      "cara de abajo coincide con el conector del display."),
+             (["J1"], "The housing's latch tab facing off the board, as on the silkscreen. Pin 1 = +12 V."),
+             (["J5", "J6", "J7", "J8"], "Perpendicular to the board and fully seated: solder one leg, straighten "
+                                        "and solder the other. Fill the hole completely (it carries 10 A)."),
+             (["J4"], "On the BOTTOM SIDE! Insert it from below and solder it from the top. To keep it straight, plug "
+                      "a 5-pin male header into the socket while soldering. Check that the V S G D R silkscreen on the "
+                      "bottom side matches the display's connector."),
          ]),
 ]
 
-SKIP_NOTE = {"D1": "hueco por si hiciera falta", "SW1": "el USB nativo reinicia solo",
-             "SW2": "puentea los pads con unas pinzas si el firmware deja de arrancar",
-             "U3": "USB solo de desarrollo, las pistas pasan por sus pads",
-             "J3": "opcional, tira macho de 3"}
+SKIP_NOTE = {"D1": "spare footprint in case it is needed", "SW1": "native USB resets by itself",
+             "SW2": "bridge the pads with tweezers if the firmware stops booting",
+             "U3": "USB is for development only, the traces run through its pads",
+             "J3": "optional, 3-pin male header",
+             "R10": "an unpowered ESP32 clamps the MS51 reset (R) low and the supply never starts; "
+                    "see hardware/README.md, \"Known issues\""}
 
 CHECKS = [
-    dict(id="rev", title="Revisión sin tensión", tag="Polímetro",
-         tip="Con la placa fría y sin nada conectado. Si algo falla aquí, no la alimentes.",
+    dict(id="rev", title="Unpowered checks", tag="Multimeter",
+         tip="With the board cold and nothing connected. If anything fails here, do not power it.",
          items=[
-             ("Microscopio: puentes de estaño en U4 (0,5 mm), U1, Q4/Q5 y las almenas del módulo; fuera con flux y malla.", ""),
-             ("Microscopio: bolas de estaño sueltas bajo el módulo o junto al USB-C.", ""),
-             ("TP1 (+12V) a TP4 (GND): sin cortocircuito.", "sube hacia kΩ mientras cargan los condensadores"),
-             ("TP3 (3V3) a TP4 (GND): sin cortocircuito.", "algunos kΩ o más"),
-             ("J7 (−IN) a TP4 (GND): unidos por NT1.", "≈ 0 Ω"),
-             ("J5 (+IN) a J6 (+OUT): continuidad por el shunt.", "≈ 0 Ω (lo que midan las puntas)"),
-             ("Modo diodo, roja en J7 y negra en J6: D7 en directa.", "≈ 0,6-0,7 V; al revés, OL"),
-             ("Modo diodo, roja en J7 y negra en J8: D8 en directa.", "≈ 0,6-0,7 V"),
-             ("Modo diodo, roja en J8 y negra en J7: D8 en inversa y los MOSFET apagados (puertas a 0 por R15).", "OL"),
+             ("Microscope: solder bridges on U4 (0.5 mm), U1, Q4/Q5 and the module castellations; clear them with flux and braid.", ""),
+             ("Microscope: loose solder balls under the module or next to the USB-C.", ""),
+             ("TP1 (+12V) to TP4 (GND): no short.", "rises towards kΩ as the capacitors charge"),
+             ("TP3 (3V3) to TP4 (GND): no short.", "a few kΩ or more"),
+             ("J7 (−IN) to TP4 (GND): joined by NT1.", "≈ 0 Ω"),
+             ("J5 (+IN) to J6 (+OUT): continuity through the shunt.", "≈ 0 Ω (whatever the probes read)"),
+             ("Diode mode, red on J7 and black on J6: D7 forward-biased.", "≈ 0.6-0.7 V; reversed, OL"),
+             ("Diode mode, red on J7 and black on J8: D8 forward-biased.", "≈ 0.6-0.7 V"),
+             ("Diode mode, red on J8 and black on J7: D8 reverse-biased and the MOSFETs off (gates at 0 through R15).", "OL"),
          ]),
-    dict(id="arr", title="Primer arranque", tag="Fuente limitada",
-         tip="Alimenta J1 con 12 V desde una fuente de banco limitada a 150 mA (vale la propia APS3010, que es "
-             "flotante). Sin USB, sin Faston conectados.",
+    dict(id="arr", title="First power-up", tag="Current-limited supply",
+         tip="Feed J1 with 12 V from a bench supply limited to 150 mA (the APS3010 itself will do, it is "
+             "floating). No USB, no Fastons connected.",
          items=[
-             ("Consumo en reposo, sin firmware en el módulo.", "unas decenas de mA; si toca el límite, corta y busca el corto"),
-             ("TP2 (VIN_BUCK) a TP4.", "≈ 11,7 V (12 V menos D3)"),
-             ("TP3 (3V3) a TP4. LED D5 encendido.", "3,27 V (± 2 %)"),
-             ("Temperatura de U1 y L1 al dedo tras un minuto: templadas como mucho.", ""),
-             ("Quita los 12 V y conecta el USB-C al PC: el PC ve el ESP32-S3 (USB JTAG/serial, VID 303A).", ""),
-             ("esptool --chip esp32s3 flash_id", "flash de 8 MB"),
-             ("Con USB y 12 V a la vez no pasa nada (OR de D3 y D4).", "3V3 sigue en 3,27 V"),
+             ("Idle current, no firmware on the module.", "a few tens of mA; if it hits the limit, switch off and find the short"),
+             ("TP2 (VIN_BUCK) to TP4.", "≈ 11.7 V (12 V minus D3)"),
+             ("TP3 (3V3) to TP4. LED D5 on.", "3.27 V (± 2 %)"),
+             ("Temperature of U1 and L1 by touch after one minute: lukewarm at most.", ""),
+             ("Remove the 12 V and connect the USB-C to the PC: the PC sees the ESP32-S3 (USB JTAG/serial, VID 303A).", ""),
+             ("esptool --chip esp32s3 flash_id", "8 MB flash"),
+             ("With USB and 12 V at the same time nothing happens (OR of D3 and D4).", "3V3 stays at 3.27 V"),
          ]),
-    dict(id="banco", title="Pruebas en banco", tag="Firmware de prueba",
-         tip="Firmware de firmware/esp32-bringup grabado. Además del USB, 12 V en J1: el driver de los MOSFET se "
-             "alimenta de +12V y sin ellos el corte no cierra nunca. Ojo: con el USB al PC, GND queda a tierra a través del PC.",
+    dict(id="banco", title="Bench tests", tag="Test firmware",
+         tip="Firmware from firmware/esp32-bringup flashed. Besides the USB, 12 V on J1: the MOSFET driver is "
+             "powered from +12V and without it the cut-off never closes. Note: with the USB to the PC, GND is earthed through the PC.",
          items=[
-             ("Escaneo I²C: INA226 en 0x40.", "Manufacturer ID 0x5449, Die ID 0x2260"),
-             ("Camino de potencia: 5 V / 1 A de otra fuente en J5 (+) y J7 (−), resistencia de carga entre J6 y J8.", ""),
-             ("GATE_EN = 0: sin tensión en la carga.", "≈ 0 V"),
-             ("GATE_EN = 1: la carga ve los 5 V; el INA226 lee bus y corriente.", "coinciden con el polímetro"),
-             ("Disparo: límite de corriente del INA226 por debajo de la de carga → el corte se abre solo, sin firmware.", "re-arme leyendo Mask/Enable"),
-             ("Calentamiento: APS3010 en CC a 10 A sobre J5/J7, con J6 y J8 unidos por un cable grueso, 5 minutos.", "Q1/Q2 y RS1 tibios (< 60 °C)"),
-             ("Caída añadida a 10 A entre la entrada y la salida (J5→J6 más J7→J8).", "≈ 0,1 V"),
+             ("I²C scan: INA226 at 0x40.", "Manufacturer ID 0x5449, Die ID 0x2260"),
+             ("Power path: 5 V / 1 A from another supply on J5 (+) and J7 (−), load resistor between J6 and J8.", ""),
+             ("GATE_EN = 0: no voltage on the load.", "≈ 0 V"),
+             ("GATE_EN = 1: the load sees the 5 V; the INA226 reads bus voltage and current.", "match the multimeter"),
+             ("Trip: INA226 current limit below the load current → the cut-off opens by itself, without firmware.", "re-arm by reading Mask/Enable"),
+             ("Heat run: APS3010 in CC at 10 A into J5/J7, with J6 and J8 joined by a thick wire, 5 minutes.", "Q1/Q2 and RS1 lukewarm (< 60 °C)"),
+             ("Added drop at 10 A between input and output (J5→J6 plus J7→J8).", "≈ 0.1 V"),
          ]),
-    dict(id="inst", title="Instalación en la fuente", tag="Sin red",
-         tip="Fuente desenchufada y condensadores descargados (mídelos). Haz fotos del cableado antes de tocarlo.",
+    dict(id="inst", title="Installation in the supply", tag="Mains off",
+         tip="Supply unplugged and capacitors discharged (measure them). Take photos of the wiring before touching it.",
          items=[
-             ("Pendiente del diseño: medir el raíl de 12 V del USB con la salida ON, con carga y con un móvil cargando.", "anótalo; el buck funciona desde ~4 V"),
-             ("Cable de J1 (JST XH 2 p) al raíl + + / − − del IP6525S: + a +12V, − a GND.", "polaridad antes de enchufar"),
-             ("Rojo: placa de potencia → J5 (+IN); J6 (+OUT) → borne rojo.", "Faston hembra aislado, ≥ 1,5 mm²"),
-             ("Negro: placa de potencia → J7 (−IN); J8 (−OUT) → borne negro.", "tirón firme a cada crimpado"),
-             ("Antena: u.FL al módulo ANTES de fijar la placa; antena FPC en una zona de plástico, lejos de los cables de potencia.", ""),
-             ("J4 enchufado en los pines VSGDR del display, con G en el centro y V en su sitio.", ""),
-             ("Soportes de nylon en H1, H2 y H3; nada metálico del chasis cerca de los Faston.", ""),
+             ("Design to-do: measure the USB 12 V rail with the output ON, under load and with a phone charging.", "write it down; the buck works from ~4 V"),
+             ("Cable from J1 (JST XH 2-pin) to the + + / − − rail of the IP6525S: + to +12V, − to GND.", "check polarity before plugging in"),
+             ("Red: power board → J5 (+IN); J6 (+OUT) → red terminal.", "insulated female Faston, ≥ 1.5 mm²"),
+             ("Black: power board → J7 (−IN); J8 (−OUT) → black terminal.", "firm tug on each crimp"),
+             ("Antenna: u.FL to the module BEFORE fixing the board; FPC antenna on a plastic area, away from the power wires.", ""),
+             ("J4 plugged onto the display's VSGDR pins, with G in the centre and V in its place.", ""),
+             ("Nylon standoffs at H1, H2 and H3; nothing metallic from the chassis near the Fastons.", ""),
          ]),
-    dict(id="final", title="Prueba final", tag="Con red",
-         tip="Primero sin carga y con la salida apagada.",
+    dict(id="final", title="Final test", tag="Mains on",
+         tip="First with no load and the output off.",
          items=[
-             ("Al enchufar: el display del MS51 arranca normal y D5 se enciende.", ""),
-             ("Lectura Modbus del MS51 desde el ESP32.", "V e I de consigna iguales al display"),
-             ("5 V sin carga, corte cerrado: los bornes dan 5 V.", ""),
-             ("Carga de 1 A, 5 A y 10 A: el INA226 frente al display de la fuente.", "anota la caída para compensarla"),
-             ("Disparo por sobrecorriente con carga real.", ""),
-             ("Caja cerrada: alcance del Wi-Fi.", ""),
+             ("On plugging in: the MS51 display starts normally and D5 lights up.", ""),
+             ("Modbus read of the MS51 from the ESP32.", "V and I setpoints match the display"),
+             ("5 V with no load, cut-off closed: the terminals give 5 V.", ""),
+             ("1 A, 5 A and 10 A load: the INA226 against the supply's display.", "note the drop to compensate for it"),
+             ("Over-current trip with a real load.", ""),
+             ("Case closed: Wi-Fi range.", ""),
          ]),
 ]
 
 PREP = [
-    ("Pasta", "Placa fijada con otras dos de tope, plantilla alineada a contraluz y fijada por un borde. Una sola pasada "
-              "de rasqueta. Mira U4 y el módulo al microscopio: ni puentes de pasta ni pads vacíos."),
-    ("Bolsas por referencia", "Cada línea lleva el símbolo de TME, el mismo de la etiqueta de la bolsa, y dice "
-                              "si esa bolsa vuelve en un paso posterior o si ya puedes guardarla."),
-    ("Dónde va cada una", "El mapa de cada paso marca las piezas; pasa el ratón por una referencia para verla. Para "
-                          "la posición exacta y la polaridad, abre el iBOM: placa-wifi-ibom.html."),
-    ("Placa caliente", "Precalienta a ~150 °C, sube hasta fundir la pasta (Sn63: 183 °C; SAC305: 217 °C) y deja "
-                       "20-40 s por encima. El módulo es lo último en fundir: espera a que brillen sus almenas."),
+    ("Paste", "Board held in place by two others as stops, stencil aligned against the light and fixed along one edge. "
+              "A single squeegee pass. Check U4 and the module under the microscope: no paste bridges and no empty pads."),
+    ("Bags by reference", "Each line shows the TME symbol, the same as on the bag label, and says "
+                          "whether that bag comes back in a later step or can already be put away."),
+    ("Where each part goes", "Each step's map marks its parts; hover over a reference to see it. For "
+                             "the exact position and polarity, open the iBOM: placa-wifi-ibom.html."),
+    ("Hot plate", "Preheat to ~150 °C, raise until the paste melts (Sn63: 183 °C; SAC305: 217 °C) and hold "
+                  "20-40 s above that. The module is the last to melt: wait until its castellations shine."),
 ]
 
 MATERIAL = [
-    "Antena FPC de 2,4 GHz con pigtail u.FL (IPEX MHF I), o pigtail u.FL → SMA de panel.",
-    "4 Faston hembra aislados de 6,3 mm para 1,5 mm² (más si cortas los cables en medio) y crimpadora.",
-    "Cable rojo y negro de 1,5 mm² (16 AWG o más grueso) para alargar los tramos que falten.",
-    "Carcasa JST XHP-2, dos contactos SXH-001T-P0.6 y cable de 0,3 mm² para J1.",
-    "Tres soportes de nylon (adhesivos o de pinza) para H1-H3.",
-    "Tira macho de 5 pines (solo como guía para soldar J4 recto).",
-    "Pasta de soldar, flux, malla y alcohol isopropílico.",
+    "2.4 GHz FPC antenna with u.FL pigtail (IPEX MHF I), or a u.FL → panel SMA pigtail.",
+    "4 insulated 6.3 mm female Fastons for 1.5 mm² (more if you cut the wires in the middle) and a crimper.",
+    "Red and black 1.5 mm² wire (16 AWG or thicker) to extend any runs that fall short.",
+    "JST XHP-2 housing, two SXH-001T-P0.6 contacts and 0.3 mm² wire for J1.",
+    "Three nylon standoffs (adhesive or snap-in) for H1-H3.",
+    "5-pin male header (only as a guide to solder J4 straight).",
+    "Solder paste, flux, braid and isopropyl alcohol.",
 ]
 
 
@@ -224,7 +227,7 @@ def bom_tme_rows():
 
 
 def bom_dk():
-    """Referencia -> símbolo de TME (el nombre se conserva de cuando el pedido era de DigiKey)."""
+    """Reference -> TME symbol (the name is kept from when the order was from DigiKey)."""
     return {r: row["TME symbol"] for row in bom_tme_rows() for r in row["Designator"].split(",")}
 
 
@@ -264,7 +267,7 @@ def main():
     fps = {f.GetReference(): f for f in board.GetFootprints()}
     mpn = bom_dk()
 
-    # en qué pasos aparece cada código (para "vuelve en el paso X")
+    # which steps each code appears in (for "comes back in step X")
     used = {}
     for i, st in enumerate(STAGES):
         for refs, _ in st["lines"]:
@@ -282,9 +285,9 @@ def main():
             vals = {fps[r].GetValue() for r in refs}
             for r in refs:
                 if r in placed:
-                    raise SystemExit(f"{r} aparece dos veces")
+                    raise SystemExit(f"{r} appears twice")
                 if mpn.get(r, "") != code:
-                    raise SystemExit(f"{refs}: símbolos de TME distintos en la misma línea")
+                    raise SystemExit(f"{refs}: different TME symbols on the same line")
                 placed.add(r)
             later = sorted(j + 1 for j in used.get(code, ()) if j > i)
             lines.append(dict(label=LABEL.get(refs[0], " / ".join(sorted(vals))), kind=KIND.get(prefix, prefix),
@@ -301,13 +304,13 @@ def main():
         else:
             missing.append(ref)
     if missing:
-        raise SystemExit(f"Sin paso ni 'no montar': {missing}")
+        raise SystemExit(f"Neither in a step nor 'do not fit': {missing}")
     not_in_dk = sorted(r for r in placed if r not in mpn)
     if not_in_dk:
-        raise SystemExit(f"Sin símbolo de TME: {not_in_dk}")
-    extra_dk = sorted(r for r in mpn if r not in placed)
+        raise SystemExit(f"No TME symbol: {not_in_dk}")
+    extra_dk = sorted(r for r in mpn if r not in placed and r not in SKIP_NOTE)  # ordered but not fitted is fine
     if extra_dk:
-        raise SystemExit(f"En el pedido de TME pero sin paso: {extra_dk}")
+        raise SystemExit(f"In the TME order but in no step: {extra_dk}")
 
     data = dict(stages=stages, skip=skip, total=len(placed), board=board_data(board),
                 checks=[dict(id=c["id"], title=c["title"], tag=c["tag"], tip=c["tip"],
@@ -318,21 +321,21 @@ def main():
     html = html.replace("__W__", str(data["board"]["w"])).replace("__H__", str(data["board"]["h"]))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
-    print(f"{OUT}: {len(placed)} piezas en {len(stages)} pasos, {len(skip)} sin montar, "
-          f"{sum(len(c['items']) for c in CHECKS)} comprobaciones")
+    print(f"{OUT}: {len(placed)} parts in {len(stages)} steps, {len(skip)} not fitted, "
+          f"{sum(len(c['items']) for c in CHECKS)} checks")
 
 
 TEMPLATE = r"""<!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Montaje · placa Wi-Fi APS3010</title>
+<title>Assembly · APS3010 Wi-Fi board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Una columna de pasos numerados; cada paso empareja el mapa de la placa (dónde) con su lista (qué). */
+/* One column of numbered steps; each step pairs the board map (where) with its list (what). */
 :root {
   --bg: #f4f6f2; --surface: #ffffff; --fg: #1b231e; --muted: #5a685f; --line: #d6ddd6;
   --accent: #9a4f12; --accent-soft: #f6e6d6; --mask: #1f3f6b; --mask-edge: #142c4d; --pad: #c8cfd8;
@@ -456,9 +459,9 @@ svg.map text { font: 600 1.7px var(--mono); fill: #fff; paint-order: stroke; str
 <body>
 <div class="wrap">
   <header class="top">
-    <span class="eyebrow">APS3010 · placa Wi-Fi (ESP32-S3 + INA226) · __W__ × __H__ mm</span>
-    <h1>Plan de montaje</h1>
-    <p class="lede">Primero todas las piezas SMD sobre la pasta, por zonas: lo fino con la pasta recién puesta y lo grande al final. Después la placa caliente, los conectores pasantes a mano y las comprobaciones antes de meterla en la fuente. Pulsa cada referencia al colocarla y marca cada prueba al hacerla: el progreso se guarda en este navegador.</p>
+    <span class="eyebrow">APS3010 · Wi-Fi board (ESP32-S3 + INA226) · __W__ × __H__ mm</span>
+    <h1>Assembly plan</h1>
+    <p class="lede">First all the SMD parts on the paste, area by area: the fine-pitch parts with the paste just applied and the large ones last. Then the hot plate, the through-hole connectors by hand and the checks before fitting it in the supply. Click each reference as you place it and tick each test as you do it: progress is saved in this browser.</p>
   </header>
 
   <div class="bar" role="status">
@@ -466,25 +469,25 @@ svg.map text { font: 600 1.7px var(--mono); fill: #fff; paint-order: stroke; str
     <div class="meter" aria-hidden="true"><i id="meter"></i></div>
     <span class="count" id="count2"></span>
     <div class="meter" aria-hidden="true"><i id="meter2"></i></div>
-    <button class="btn" id="reset" type="button">Empezar de cero</button>
+    <button class="btn" id="reset" type="button">Start over</button>
   </div>
 
   <div class="cards" id="prep"></div>
 
-  <div class="part-title"><span class="eyebrow">Parte 1</span><h2>Colocar y soldar</h2></div>
+  <div class="part-title"><span class="eyebrow">Part 1</span><h2>Place and solder</h2></div>
   <main id="stages" style="display:grid;gap:28px"></main>
 
-  <div class="part-title"><span class="eyebrow">Parte 2</span><h2>Comprobar e instalar</h2></div>
+  <div class="part-title"><span class="eyebrow">Part 2</span><h2>Check and install</h2></div>
   <div id="checks" style="display:grid;gap:28px"></div>
 
   <div class="end">
     <section>
-      <h3>No se montan</h3>
+      <h3>Do not fit</h3>
       <ul id="skip"></ul>
-      <p class="meta" style="margin:8px 0 0">TP1-TP6 son pads de prueba, no piezas.</p>
+      <p class="meta" style="margin:8px 0 0">TP1-TP6 are test pads, not parts.</p>
     </section>
     <section>
-      <h3>Material fuera del pedido de TME</h3>
+      <h3>Material not in the TME order</h3>
       <ul id="material"></ul>
     </section>
   </div>
@@ -512,24 +515,24 @@ function map(stageRefs) {
     const label = on.has(p.r) ? `<text x="${p.x}" y="${(p.y + 0.6).toFixed(2)}" text-anchor="middle">${p.r}</text>` : '';
     return `<g class="${cls}" data-r="${p.r}"><rect class="box" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx=".4"/>${pads}${label}</g>`;
   });
-  // las piezas del paso encima, para que su etiqueta no quede tapada
+  // this step's parts on top, so their labels are not covered
   const order = B.parts.map((p, i) => [on.has(p.r) ? 1 : 0, i]).sort((a, b) => a[0] - b[0]).map(x => fps[x[1]]).join('');
-  return `<svg class="map" viewBox="-1.5 -1.5 ${B.w + 3} ${B.h + 3}" role="img" aria-label="Mapa de la placa con las piezas de este paso"><rect class="outline" x="0" y="0" width="${B.w}" height="${B.h}" rx="3"/>${order}</svg>`;
+  return `<svg class="map" viewBox="-1.5 -1.5 ${B.w + 3} ${B.h + 3}" role="img" aria-label="Board map with the parts of this step"><rect class="outline" x="0" y="0" width="${B.w}" height="${B.h}" rx="3"/>${order}</svg>`;
 }
 
 function bag(l) {
-  if (!l.later.length) return '<span class="bag last">Última vez: guarda la bolsa</span>';
-  const s = l.later.length === 1 ? `el paso ${l.later[0]}` : `los pasos ${l.later.slice(0, -1).join(', ')} y ${l.later.at(-1)}`;
-  return `<span class="bag">Vuelve en ${s}</span>`;
+  if (!l.later.length) return '<span class="bag last">Last time: put the bag away</span>';
+  const s = l.later.length === 1 ? `step ${l.later[0]}` : `steps ${l.later.slice(0, -1).join(', ')} and ${l.later.at(-1)}`;
+  return `<span class="bag">Comes back in ${s}</span>`;
 }
 
 function render() {
   document.getElementById('prep').innerHTML = DATA.prep.map(p => `<div><b>${esc(p.t)}</b><p>${esc(p.d)}</p></div>`).join('');
   document.getElementById('stages').innerHTML = DATA.stages.map((st, i) => {
     const refs = st.lines.flatMap(l => l.refs);
-    const tag = st.kind === 'mano' ? '<span class="tag hand">A mano</span>' : '<span class="tag">Sobre la pasta</span>';
+    const tag = st.kind === 'mano' ? '<span class="tag hand">By hand</span>' : '<span class="tag">On the paste</span>';
     const lines = st.lines.map((l, j) => `<li class="ln" data-line="${i}-${j}">
-        <input type="checkbox" aria-label="${esc(l.label)}: todas colocadas">
+        <input type="checkbox" aria-label="${esc(l.label)}: all placed">
         <div class="ln-main">
           <div class="ln-top"><span class="val">${esc(l.label)}</span>
             <span class="meta">${esc(l.kind)} · ${esc(l.pkg)} · <span class="code">${esc(l.mpn)}</span></span>
@@ -539,7 +542,7 @@ function render() {
         </div></li>`).join('');
     return `<section class="stage" id="st-${st.id}">
       <div class="stage-side">${map(refs)}
-        <div class="legend"><span><i style="background:var(--accent)"></i>este paso</span><span><i style="background:var(--done)"></i>colocada</span><span><i style="border:1px solid var(--pad)"></i>cara de abajo</span></div></div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>this step</span><span><i style="background:var(--done)"></i>placed</span><span><i style="border:1px solid var(--pad)"></i>bottom side</span></div></div>
       <div>
         <div class="stage-head"><span class="step">${i + 1}</span><h2>${esc(st.title)}</h2>${tag}<span class="where">${esc(st.where)}</span><span class="stage-count" data-count="${i}"></span></div>
         <p class="tip">${esc(st.tip)}</p>
@@ -587,9 +590,9 @@ function refresh() {
     document.querySelector(`[data-ccount="${c.id}"]`).textContent = `${n} / ${c.items.length}`;
     document.getElementById(`ck-${c.id}`).classList.toggle('complete', n === c.items.length);
   });
-  document.getElementById('count').textContent = `${all} / ${DATA.total} piezas`;
+  document.getElementById('count').textContent = `${all} / ${DATA.total} parts`;
   document.getElementById('meter').style.width = `${(100 * all / DATA.total).toFixed(1)}%`;
-  document.getElementById('count2').textContent = `${chk} / ${nChecks} pruebas`;
+  document.getElementById('count2').textContent = `${chk} / ${nChecks} tests`;
   document.getElementById('meter2').style.width = `${(100 * chk / nChecks).toFixed(1)}%`;
 }
 
@@ -626,12 +629,12 @@ const reset = document.getElementById('reset');
 let armed = null;
 reset.addEventListener('click', () => {
   if (!armed) {
-    reset.textContent = 'Pulsa otra vez para borrar'; reset.classList.add('danger');
-    armed = setTimeout(() => { armed = null; reset.textContent = 'Empezar de cero'; reset.classList.remove('danger'); }, 4000);
+    reset.textContent = 'Click again to clear'; reset.classList.add('danger');
+    armed = setTimeout(() => { armed = null; reset.textContent = 'Start over'; reset.classList.remove('danger'); }, 4000);
     return;
   }
   clearTimeout(armed); armed = null;
-  reset.textContent = 'Empezar de cero'; reset.classList.remove('danger');
+  reset.textContent = 'Start over'; reset.classList.remove('danger');
   done = new Set(); save(); refresh();
 });
 

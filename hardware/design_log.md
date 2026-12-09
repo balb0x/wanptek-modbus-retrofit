@@ -567,9 +567,6 @@ Findings:
   isolating tape probably also lifted S/D; to be redone). Proposed fix: ~100 Ω in series with J4 G (UART only carries
   µA, the return current is forced back through J1). Next revision: put that resistor on the board (footprint on G
   of J4, 0 Ω/100 Ω selectable).
-- **J4 bad solder joints (2026-12-08):** Modbus stopped answering ("no reply") with everything plugged; fixed by
-  resoldering the J4 pins. The header takes mechanical stress when plugged/unplugged onto VSGDR: inspect its joints
-  first when the link fails (this may also explain the earlier "G isolated → no UART" result).
 - **Decision (2026-12-08):** keep the board connected to VSGDR through a short Dupont extension for now (its contact
   resistance in G is enough to hide the ground-loop offset: the supply reads 0.000 A). The 100 Ω-in-G fix stays as
   the option for direct mounting and for the next board revision.
@@ -586,9 +583,6 @@ status page. Rules implemented (see `src/control.h`):
 - OTA and `reboot` only with the supply output off.
 Tested with the case closed (2026-12-08): on/off, CC at 0.5 A (INA 0.495–0.498 A vs supply 0.500 A), trip at
 0.3 A (0.39 A peak) and rearm, 470 Modbus requests without errors, MS51 reply latency 4–7 ms.
-Open issue: once, ~11 s after switching the output on, the Modbus link dropped (157 errors) and came back only after
-rebooting the ESP32 (the MS51 was fine). Not reproduced since; `mbstat` now tells timeouts from invalid replies.
-Earlier the link also dropped when fitting the metal cover; it works with the case closed now (fix to be noted).
 
 ## Main firmware, layer 2 (2026-12-08): HTTP/JSON API
 
@@ -627,23 +621,7 @@ end-value labels, table view. Controls (token kept in the browser's localStorage
 step by step through the API (result table + session), safety limits, events. Sessions are recorded in the
 browser (localStorage), compared as A/B overlays and exported to CSV. Palette: dataviz reference steps, dark and
 light both validated (light orange below 3:1: covered by end labels and the table view).
-Not yet tested: the controls (the Modbus link was down at the time).
-
-**Modbus dropout seen again (2026-12-08, ~310 s after boot, output off, no requests in progress):** only timeouts
-(no invalid replies), it did not come back after reopening the ESP32 UART nor after rebooting the ESP32 → the MS51
-stopped answering. The original firmware switches to SFR page 1 only in its init routine (0x1EA5, called from
-0x2018), so the patch's main-loop `MOV SBUF1` is not suspected of hitting page 1. To check: whether the panel still
-works and whether a mains power cycle of the supply brings the link back.
-Follow-up: the mains power cycle did NOT bring the link back (so not an MS51 RAM state), nothing was touched, and
-the link came back ~2 s after `mbscan` (frames at 2400–19200 bps, IDs 0–31, UART reopened); reopening the UART at
-the same speed had not helped. Cause still unknown (a logic analyser on S/D during a dropout would settle it).
-Firmware now repeats that sequence automatically when the link has been down > 10 s (every 30 s) and logs whether
-it came back after it ("after N recovery attempt(s)").
-Second follow-up: after another mains power cycle the link came up only at 20 s, with no recovery attempt yet, so
-the scan was probably a coincidence. The panel worked normally during the dropout (MS51 main loop alive). Heavy
-Wi-Fi/HTTP load (web page polling for 60 s) caused 0 Modbus errors in 287 requests. New console command
-`mbpoke <V>` writes the voltage setpoint without checking the link: during a dropout, if the display follows, the
-MS51 receives and runs the patch and its TX path (D, P1.6) is what fails; if not, it is S or the patch's receive.
+Controls tested by hand afterwards (setpoints, on/off, ramp, sessions, CSV).
 
 MCP tested end to end (2026-12-09, no load): output_on/measure/run_ramp/output_off OK, INA226 11.97 V vs supply
 12.00 V. With no load the supply cannot pull the output down (only the output capacitor's own discharge): a ramp

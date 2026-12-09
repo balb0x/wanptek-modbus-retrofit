@@ -11,7 +11,7 @@ description: I bought this supply for its hidden serial port, and the port turne
 
 <p class="subtitle">I bought this bench supply because it was supposed to have a hidden serial port. It does, but the firmware never turns it on. So I pulled the firmware out and had a look.</p>
 
-![Back of the display board, with the V S G D R header](assets/img/display-board-back.jpg)
+<img src="assets/img/supply-finished.jpg" alt="The APS3010 on the shelf, with the Wi-Fi board inside" width="460">
 
 * TOC
 {:toc}
@@ -24,7 +24,7 @@ Mine never answered. After a lot of probing I dumped the firmware and found out 
 
 The microcontroller is a Nuvoton MS51 (an 8051) and it wasn't read-protected. I read it out with an ESP32, worked out how the firmware does things, and added a small Modbus slave in the empty part of the flash. The original code and the factory calibration are untouched. The supply now answers over the serial port and I can drive it from the PC.
 
-After that I got a bit carried away. There's now a custom board design that sits inside the supply and adds Wi-Fi, a web page, much faster current measurement and a hardware cut-off, plus a plan to run an MCP server on it so Claude Code can drive the supply.
+After that I got a bit carried away. There's now a custom board inside the supply that adds Wi-Fi, a web page, much faster current measurement and a hardware cut-off. It also runs an MCP server, so Claude Code can drive the supply directly.
 
 I've only tested my APS3010. The **WPS3010 with the same 5-pin port** is very likely the same board and firmware, so it should work there too. If you try it, let me know.
 
@@ -51,7 +51,11 @@ But there's no connector on the back panel. So, where's the port?
 
 ## Looking inside
 
+<img src="assets/img/supply-open.jpg" alt="The APS3010 with the cover off: power stage at the back, display board behind the front panel">
+
 There are two boards, the power stage and a display/control board. On the second one you find a Nuvoton MS51FB9AE (8051 core, 16 KB of flash), a TM1629C that drives the 7-segment displays and reads the buttons, and an Injoinic IP6525S for fast charging on the front USB port. That USB port only negotiates charging; there's no data on it.
+
+![Back of the display board, with the V S G D R header](assets/img/display-board-back.jpg)
 
 On the back of the board there's a 5-pin header marked `V S G D R` (J3 in the photo above). It's the usual Nuvoton ICP programming header, and on the MS51 the ICP clock and data pins are the same physical pins as UART1:
 
@@ -243,23 +247,80 @@ At this point I had what I'd paid for. But a USB cable hanging out of the case i
 
 ![The custom board, 3D render](assets/img/board-iso.png)
 
-An ESP32-S3 speaks Modbus to the supply over Wi-Fi, so there's no cable to the PC, and serves a web page with live graphs, CSV logging and automatic test profiles. An INA226 with a 2 mΩ shunt measures the output a lot faster than the supply does. Its alert pin directly drives a pair of MOSFETs on the negative output, so if the current goes over a limit the output is cut in hardware, even if the ESP32 has crashed.
+An ESP32-S3 speaks Modbus to the supply and Wi-Fi to everything else, so there's no cable to the PC. It serves a web page with live graphs, voltage ramps and CSV export. An INA226 with a 2 mΩ shunt measures the output a lot faster than the supply does. Its alert pin directly drives a pair of MOSFETs on the negative output, so if the current goes over a limit the output is cut in hardware, even if the ESP32 has crashed.
 
-The board is also wired to the programming pins, so it can reflash the MS51 from inside the supply. It's powered from the supply's internal 12 V rail and not from the 3.3 V pin on the header; Wi-Fi current spikes on that pin would put noise on the MS51's supply, which is also its ADC reference.
+The board is also wired to the programming pins, so that it could reflash the MS51 from inside the supply (that one didn't survive bring-up, see below). It's powered from the supply's internal 12 V rail and not from the 3.3 V pin on the header; Wi-Fi current spikes on that pin would put noise on the MS51's supply, which is also its ADC reference.
 
-It's 63 × 72.5 mm, two layers, about €30 of parts per board. KiCad files and the scripts that generate them are in [`hardware/`]({{ site.github.repository_url }}/tree/main/hardware). I haven't ordered it yet.
+It's 63 × 72.5 mm, two layers, about €25 of parts per board. KiCad files and the scripts that generate them are in [`hardware/`]({{ site.github.repository_url }}/tree/main/hardware).
 
-## And then: an MCP server
+## Building it
+
+<div class="gallery">
+<img src="assets/img/bridge-board-top.jpg" alt="The assembled bridge board, top view">
+<img src="assets/img/bridge-board-angle.jpg" alt="The assembled bridge board with its Wi-Fi antenna">
+</div>
+
+I assembled the first board by hand and tested it on the bench with a small bring-up firmware before it went anywhere near the supply: 3.3 V rail, the INA226 against the supply's own readings from 0.5 A to 10 A, the cut-off, and the hardware trip with the ESP32 doing nothing. I also ran 10 A through it for 5 minutes. The MOSFETs and the shunt stayed tepid, with 60 mV across the cut-off.
+
+Bring-up found a few things worth knowing if you build one:
+
+- **The supply wouldn't start with the board plugged in.** R on the header is the MS51's reset, and my board connects it to an ESP32 pin through a 1 kΩ resistor (R10), so the ESP32 could reflash the MS51. With the board unpowered, the ESP32's protection diode holds that line low and the MS51 stays in reset forever. I removed R10. Reflashing from inside the supply isn't something I need day to day, and the next revision will drive R through a transistor.
+- **A few mA that weren't there.** With the board connected, the supply showed 4 to 13 mA with nothing on the output, and the number moved when Wi-Fi was busy. Part of the board's return current was flowing back through the G pin and the display board, shifting the supply's own current measurement. The output wasn't affected. A short extension cable between the board and the header was enough to make it disappear; the proper fix, for the next revision, is about 100 Ω in series with G.
+- **The MOSFET driver needs the 12 V input.** On the bench with only USB connected, the cut-off simply wouldn't close. Obvious in hindsight.
+
+Installing it was simple. I soldered pins onto the `V S G D R` header of the display board and connected the board to them (through the short extension cable mentioned above). The ESP32-S3 module takes an external antenna, which I stuck to the inside of the plastic front frame, above the displays, so the signal goes out through plastic rather than through the metal case.
+
+<div class="gallery">
+<img src="assets/img/header-soldered.jpg" alt="Pins soldered onto the V S G D R header on the back of the display board">
+<img src="assets/img/antenna-placement.jpg" alt="The Wi-Fi antenna stuck to the inside of the front frame, above the displays">
+</div>
+
+Power comes from the 12 V rail that feeds the front USB charger, and the output goes through the board's cut-off on the negative side. Here it is in place:
+
+<img src="assets/img/bridge-installed.jpg" alt="The bridge board installed behind the front panel of the supply" width="560">
+
+## The firmware on the board
+
+The ESP32 firmware ([`firmware/esp32-bridge/`]({{ site.github.repository_url }}/tree/main/firmware/esp32-bridge)) is built with PlatformIO and updates over Wi-Fi. I wrote it in four layers and tested each one on the real supply before starting the next: the control core, an HTTP API, the MCP server and the web page.
+
+The control core is the part that matters for safety. One task owns the Modbus link and the cut-off, and everything else (console, API, MCP, web page) sends it requests, so two clients can never talk over each other on the serial line. It reads the supply five times a second, and a second task samples the INA226 a thousand times a second.
+
+The rules it enforces:
+
+- **The cut-off stays closed** in normal use; the supply switches its own output. To close it, the firmware first switches the supply off and waits until the terminals are below 1 V, so it never dumps the output capacitors into the load.
+- **A trip is handled in hardware first.** The INA226's alert pin opens the MOSFETs directly. The firmware then switches the supply output off and refuses to turn it back on until someone rearms it: from the web page, the API, Claude, or simply pressing OUTPUT on the front panel.
+- **Optional voltage and current limits.** Requests above them are refused, and if you turn the knob past them the setpoint is pulled back.
+- **No updates with the output on.** OTA and reboots are refused while the supply output is on.
+
+I tested the trip with a shorting cable and a 0.3 A limit. It also caught a real short later on, a wire I'd left touching the terminals, faster than the 1 ms software sampling could even see the peak.
+
+## A web page
+
+Open `http://wanptek.local/` and you get this:
+
+![The bridge's web page](assets/img/web-ui.png)
+
+The live charts come from the INA226 at 50 points per second. Current and voltage get their own charts with a shared time axis, and hovering shows both values at the same instant. Below that are the setpoints and output switch, voltage ramps with a result table, the safety limits and the event log. You can record sessions in the browser, overlay two of them to compare, and export them to CSV.
+
+Reading needs nothing. Changing anything needs an API token, which you paste into the page once.
+
+The page is a single HTML file, about 36 KB, that the build gzips to 12 KB and embeds in the firmware. No external libraries and no internet connection needed.
+
+## An MCP server
 
 I'd been using Claude Code for the whole project, so at some point I wondered: why not let it talk to the supply directly?
 
-MCP (Model Context Protocol) is how you give an AI agent tools. The idea is for the ESP32 to run its own MCP server over HTTP on the local network, so Claude Code connects straight to it with nothing to install on the PC. Then you can ask for something like "set 12 V with a 1 A limit, turn it on, log the current for 30 seconds and tell me if it went into CC".
+MCP (Model Context Protocol) is how you give an AI agent tools. The ESP32 runs its own MCP server over HTTP on the local network, so Claude Code connects straight to it with nothing to install on the PC:
 
-The tools would be basic: read status, set voltage and current, output on/off, run a ramp, and grab fast readings from the INA226.
+```text
+claude mcp add --transport http wanptek http://wanptek.local/mcp --header "Authorization: Bearer <token>"
+```
 
-I don't want an AI's good manners to be the only thing between it and 30 V at 10 A, so the safety rules live in the ESP32 firmware. Maximum voltage and current can only be changed from the web page, and anything higher gets clipped. Turning the output on is flagged as a destructive action, so the client asks first. If the connection drops mid-session, the output goes off. And the hardware cut-off doesn't care what the software does.
+The tools are simple: read the status, the limits and the event log, take a fast measurement with the INA226, set voltage and current, switch the output on and off, rearm after a trip, and run a voltage ramp.
 
-All of this is still a plan; the ESP32 firmware comes after the board.
+I don't want an AI's good manners to be the only thing between it and 30 V at 10 A, so the safety rules live in the firmware. The limits can't be changed over MCP. Anything above them is refused. Turning the output on, changing setpoints and running ramps are marked as destructive, so the client asks first. An output switched on over MCP turns itself off if the client goes quiet for a while (5 minutes by default). And the hardware trip doesn't care what the software does.
+
+The first real test taught me something about power supplies rather than software. I asked Claude to switch on at 12 V with nothing connected and run a ramp from 2 to 10 V. The steps going up read back within 30 mV, but the first one read 9.6 V instead of 2 V. A supply can push the voltage up, but with no load nothing pulls it down except the slow leakage of its own output capacitors. The ramp now waits for its first step and flags any step that didn't settle.
 
 ## Where things stand
 
@@ -267,18 +328,21 @@ All of this is still a plan; the ESP32 firmware comes after the board.
 |---|---|
 | Firmware dump and analysis | Done |
 | Modbus patch, simulator tests | Done |
-| Patch flashed, reading and writing over USB at 2400 bps | Working |
+| Patch flashed, reading and writing at 2400 bps | Working |
 | Second version of the patch | Not flashed yet |
-| Testing under load, other baud rates, big-endian mode | To do |
-| Custom board | Designed, not built |
-| ESP32 firmware and MCP server | Planned |
+| Other baud rates, big-endian mode | To do |
+| Custom board | Built, installed in the supply |
+| ESP32 firmware: web page, API, MCP server | Working |
+| Next board revision (R10, G resistor) | To do |
 
 ## What's in the repo
 
-- `tools/`: PC scripts (port probing, the control tool, the ramp plot)
+- `tools/`: PC scripts (port probing, the control tool, the ramp plot, clients for the board's console and API)
 - `firmware/analysis/`: the disassembler and my notes on the original firmware
 - `firmware/patch/`: patch source, build script and tests
 - `firmware/icp-esp32/`: changes to use an ESP32 as the programmer
+- `firmware/esp32-bridge/`: firmware of the custom board (web page, API, MCP server)
+- `firmware/esp32-bringup/`: the small firmware used to test the first board
 - `hardware/`: KiCad project for the custom board
 - `docs/`: this page
 
@@ -288,11 +352,11 @@ Most code comments are in Spanish, sorry. The code and addresses should still be
 
 I did this with Claude Code, an AI agent that runs in the terminal and can read files, run commands and write code. We went back and forth a lot; it wasn't a single "write me a firmware patch".
 
-The physical side was mine: opening the supply, measuring voltages and continuity, wiring the adapter and the ESP32, and deciding when to do the irreversible things like flashing the chip.
+The physical side was mine: opening the supply, measuring voltages and continuity, wiring the adapter and the ESP32, soldering the board, and deciding when to do the irreversible things like flashing the chip.
 
-Claude did most of the typing. It wrote the probing scripts and the disassembler, went through the disassembly with me to find the variables and the calibration protocol, and wrote the Modbus patch and its simulator tests. It also generated the KiCad schematic and layout from Python scripts, and helped with this page.
+Claude did most of the typing. It wrote the probing scripts and the disassembler, went through the disassembly with me to find the variables and the calibration protocol, and wrote the Modbus patch and its simulator tests. It also generated the KiCad schematic and layout from Python scripts, wrote the ESP32 firmware and its web page, and helped with this page. Once the MCP server was running, it could also test the supply itself.
 
-I didn't take anything it said on faith. Claims about the firmware were checked against the bytes in the dump, the patch had to pass the simulator tests and the build script before going near the chip, and the board had to pass ERC and DRC after every change. Same rule as always before touching hardware, just faster.
+I didn't take anything it said on faith. Claims about the firmware were checked against the bytes in the dump, the patch had to pass the simulator tests and the build script before going near the chip, the board had to pass ERC and DRC after every change, and each firmware layer was tested on the real supply before the next one started. Same rule as always before touching hardware, just faster.
 
 > **Disclaimer:** you're working inside a mains-powered device and reprogramming a chip that holds your unit's calibration. Do it at your own risk. Always unplug the supply before touching the header, and keep your dump somewhere safe.
 {: .warning}

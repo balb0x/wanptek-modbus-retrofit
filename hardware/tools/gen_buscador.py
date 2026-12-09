@@ -1,9 +1,9 @@
-"""Buscador de bolsas de TME -> referencias de la placa (Python de KiCad).
+"""Lookup of TME bags -> board references (KiCad's Python).
 
-Uso:  "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" gen_buscador.py
-Lee BOM_TME_detalle.csv y los pasos de gen_montaje.py y escribe WanptekWifiBridge/montaje/buscador-tme.html:
-se escribe (o se escanea con un lector USB) el símbolo de TME o la referencia del fabricante de la etiqueta y
-devuelve las referencias del circuito, el valor y el paso del plan de montaje en que se colocan.
+Usage:  "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" gen_buscador.py
+Reads BOM_TME_detalle.csv and the steps of gen_montaje.py and writes WanptekWifiBridge/montaje/buscador-tme.html:
+type (or scan with a USB reader) the TME symbol or the manufacturer part number from the label and it
+returns the circuit references, the value and the assembly plan step in which they are placed.
 """
 import json
 import os
@@ -11,7 +11,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from gen_montaje import KIND, LABEL, OUT_DIR, PKG, STAGES, bom_tme_rows  # noqa: E402
+from gen_montaje import KIND, LABEL, OUT_DIR, PKG, SKIP_NOTE, STAGES, bom_tme_rows  # noqa: E402
 
 OUT = os.path.join(OUT_DIR, "buscador-tme.html")
 
@@ -31,20 +31,21 @@ def main():
             tme=row["TME symbol"], mpn=row["Manufacturer part number"], mfr=row["Manufacturer"],
             qty=int(row["Quantity"]), val=LABEL.get(refs[0], row["Value"]), refs=refs,
             kind=KIND.get(prefix, prefix), pkg=PKG.get(row["Footprint"], row["Footprint"]),
-            steps=[f"Paso {n} · {t}" for n, t in steps], changed=row["Changed from DigiKey"] == "yes",
+            steps=[f"Step {n} · {t}" for n, t in steps], changed=row["Changed from DigiKey"] == "yes",
+            skip=[r for r in refs if r in SKIP_NOTE],
             note=row["Note"]))
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(TEMPLATE.replace("__DATA__", json.dumps(parts, ensure_ascii=False, separators=(",", ":"))))
-    print(f"{OUT}: {len(parts)} bolsas")
+    print(f"{OUT}: {len(parts)} bags")
 
 
 TEMPLATE = r"""<!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bolsas de TME → referencias</title>
+<title>TME bags → references</title>
 <style>
 :root { --bg: #f4f6f2; --surface: #fff; --fg: #1b231e; --muted: #5a685f; --line: #d6ddd6; --accent: #9a4f12;
   --accent-soft: #f6e6d6; --done: #23794a; --done-soft: #dcefe3; --warn: #8a5a00; --warn-soft: #fbefd2;
@@ -91,16 +92,16 @@ td.r { font-family: var(--mono); font-weight: 600; }
 <body>
 <div class="wrap">
   <header>
-    <h1>Bolsa de TME → referencia</h1>
-    <p class="sub">Escribe o escanea el símbolo de TME o la referencia del fabricante de la etiqueta. Basta con un trozo; guiones y espacios dan igual. También vale una referencia (R27) o un valor (4k7).</p>
+    <h1>TME bag → reference</h1>
+    <p class="sub">Type or scan the TME symbol or the manufacturer part number from the label. Part of it is enough; dashes and spaces do not matter. A reference (R27) or a value (4k7) also works.</p>
   </header>
   <div class="search">
-    <input id="q" autofocus autocomplete="off" spellcheck="false" placeholder="RC0603FR-0710K…" aria-label="Símbolo de TME o referencia del fabricante">
-    <div class="hint"><span>Intro: selecciona el texto para la siguiente bolsa · Esc: borrar</span><span id="prog"></span></div>
+    <input id="q" autofocus autocomplete="off" spellcheck="false" placeholder="RC0603FR-0710K…" aria-label="TME symbol or manufacturer part number">
+    <div class="hint"><span>Enter: select the text for the next bag · Esc: clear</span><span id="prog"></span></div>
   </div>
   <div id="out" style="display:grid;gap:10px"></div>
-  <h2>Todas las bolsas</h2>
-  <table><thead><tr><th>Referencias</th><th>Valor</th><th>Símbolo TME</th><th>Fabricante</th><th>Ud.</th></tr></thead><tbody id="all"></tbody></table>
+  <h2>All bags</h2>
+  <table><thead><tr><th>References</th><th>Value</th><th>TME symbol</th><th>Manufacturer</th><th>Qty</th></tr></thead><tbody id="all"></tbody></table>
 </div>
 <script>
 const P = __DATA__;
@@ -120,7 +121,7 @@ function score(p, n) {
   let s = 0;
   for (const k of p.keys) {
     if (n === k) s = Math.max(s, 100);
-    else if (n.length >= 6 && n.includes(k)) s = Math.max(s, 90 + k.length / 100);   // texto escaneado entero
+    else if (n.length >= 6 && n.includes(k)) s = Math.max(s, 90 + k.length / 100);   // whole scanned text
     else if (k.startsWith(n)) s = Math.max(s, 70);
     else if (n.length >= 3 && k.includes(n)) s = Math.max(s, 50);
   }
@@ -133,10 +134,11 @@ function card(p, best) {
   const ok = labeled.has(p.tme);
   return `<div class="hit${best ? ' best' : ''}${ok ? ' labeled' : ''}">
     <div class="refs">${p.refs.map(esc).join(' ')}</div>
-    <div class="row"><span class="val">${esc(p.val)}</span><span class="muted">${esc(p.kind)} · ${esc(p.pkg)} · ${p.refs.length} en placa (pedidas ${p.qty})</span>
+    <div class="row"><span class="val">${esc(p.val)}</span><span class="muted">${esc(p.kind)} · ${esc(p.pkg)} · ${p.refs.length - p.skip.length} on the board (ordered ${p.qty})</span>
       ${p.steps.map(s => `<span class="pill">${esc(s)}</span>`).join('')}
-      ${p.changed ? '<span class="pill warn">sustituta</span>' : ''}
-      <label class="tick"><input type="checkbox" data-t="${esc(p.tme)}"${ok ? ' checked' : ''}>Bolsa marcada</label></div>
+      ${p.changed ? '<span class="pill warn">substitute</span>' : ''}
+      ${p.skip.length ? `<span class="pill warn">do not fit ${p.skip.map(esc).join(', ')}</span>` : ''}
+      <label class="tick"><input type="checkbox" data-t="${esc(p.tme)}"${ok ? ' checked' : ''}>Bag labelled</label></div>
     <div class="muted">TME <span class="mono">${esc(p.tme)}</span> · ${esc(p.mfr)} <span class="mono">${esc(p.mpn)}</span></div>
     ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}
   </div>`;
@@ -148,7 +150,7 @@ function search() {
   const hits = P.map(p => [score(p, n), p]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
   const out = document.getElementById('out');
   if (!n) { out.innerHTML = ''; return; }
-  if (!hits.length) { out.innerHTML = '<p class="none">Ninguna bolsa del pedido coincide.</p>'; return; }
+  if (!hits.length) { out.innerHTML = '<p class="none">No bag in the order matches.</p>'; return; }
   const top = hits[0][0];
   out.innerHTML = hits.slice(0, 6).map(([s, p], i) => card(p, i === 0 && (hits.length === 1 || s > hits[1][0]))).join('');
 }
@@ -157,7 +159,7 @@ function table() {
   document.getElementById('all').innerHTML = P.map((p, i) => `<tr data-i="${i}" class="${labeled.has(p.tme) ? 'labeled' : ''}">
     <td class="r">${p.refs.map(esc).join(' ')}</td><td>${esc(p.val)}</td><td class="mono">${esc(p.tme)}</td>
     <td>${esc(p.mfr)} <span class="mono">${esc(p.mpn)}</span></td><td>${p.qty}</td></tr>`).join('');
-  document.getElementById('prog').textContent = `${labeled.size} / ${P.length} bolsas marcadas`;
+  document.getElementById('prog').textContent = `${labeled.size} / ${P.length} bags labelled`;
 }
 
 q.addEventListener('input', search);

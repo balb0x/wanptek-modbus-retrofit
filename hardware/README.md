@@ -43,7 +43,27 @@ warnings at the USB-C board edge.
 
 SW1/SW2 (reset/boot: native USB enters programming mode by itself), U3 (USB ESD array) and D1 are marked
 "No montar" (do not fit). Their footprints are kept.
+On the assembled boards R10 is left off as well (see known issues below).
 
 ## Status
 
-The board hasn't been fabricated yet. Bring-up and ESP32 firmware come next.
+<p align="center"><img src="../docs/assets/img/bridge-board-top.jpg" alt="The assembled board" width="560"></p>
+
+The first board was assembled by hand and is installed in the supply. Bring-up passed: 3.3 V rail,
+INA226 readings that match the supply from 0.5 A to 10 A, the cut-off, the hardware trip from the INA226 alert,
+10 A for 5 minutes (the MOSFETs and shunt stay tepid, 60 mV drop across the cut-off), Wi-Fi and OTA. The
+firmware is in [`firmware/esp32-bridge/`](../firmware/esp32-bridge).
+
+## Known issues (fix in the next revision)
+
+- **Don't fit R10.** It links R on the header (the MS51 reset) to an ESP32 pin. When the board is unpowered,
+  the ESP32's protection diode pulls R low through it and the supply doesn't start. Without R10 the board can't
+  reflash the MS51, which isn't needed in normal use. Next revision: drive R through an open-drain transistor.
+  S and D also feed a little current into an unpowered board through R8/R9; worth isolating too.
+- **Ground loop through G.** Part of the board's return current (from the 12 V rail on J1) can come back
+  through the G pin of the header and the display board, which shifts the supply's own current reading by a
+  few mA (the output itself isn't affected). A short extension cable between J4 and the header was enough to
+  hide it here. The clean fix is about 100 Ω in series with G on J4, since the UART needs almost no current;
+  the next revision will have a footprint for it.
+- **12 V needed on J1.** The MOSFET driver is powered from the 12 V input, so with only USB connected the
+  cut-off can't close. That's by design, but easy to trip over on the bench.
