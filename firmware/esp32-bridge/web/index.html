@@ -389,16 +389,21 @@ $("rampBtn").onclick = async () => {
       const v = +(from + dir * step * k).toFixed(3);
       msg.textContent = "Paso " + (k + 1) + " de " + n + ": " + fmt(v, 2) + " V";
       await api("POST", "/api/set", { v });
+      // The output only falls as fast as the load discharges it: the first step waits (up to 5 s) to get there
+      const near = () => { const n = live.v.length; return n && (state.supply.cc || Math.abs(live.v[n - 1] - v) <= Math.max(0.1, 0.02 * v)); };
+      if (k === 0) for (let w = 0; w < 50 && !near() && !rampStop; w++) { msg.textContent = "Esperando a que la salida llegue a " + fmt(v, 2) + " V…"; await sleep(100); }
       const t0 = boardNow + dwell / 2000;
       await sleep(dwell);
       const m = meanSince(t0);
       const st = await api("GET", "/api/status");
       state = st;
       if (st.arm === "TRIPPED") throw new Error("Saltó la protección en el paso " + (k + 1) + ".");
-      rows.push({ set: v, v: m.v, i: m.i, cc: st.supply.cc });
+      rows.push({ set: v, v: m.v, i: m.i, cc: st.supply.cc, ok: st.supply.cc || Math.abs(m.v - v) <= Math.max(0.1, 0.02 * v) });
       renderRamp(rows);
     }
-    msg.textContent = rampStop ? "Detenida." : "Rampa completada (" + rows.length + " pasos).";
+    const bad = rows.filter(r => !r.ok).length;
+    msg.textContent = (rampStop ? "Detenida." : "Rampa completada (" + rows.length + " pasos).") +
+      (bad ? " " + bad + " paso(s) sin estabilizar (*): sin carga la salida baja despacio; haz la rampa hacia arriba o alarga la espera." : "");
   } catch (e) { msg.className = "small err"; msg.textContent = e.message; }
   finally {
     if ($("rOff").checked) { try { state = await api("POST", "/api/output", { on: false }); } catch (e) {} }
@@ -410,7 +415,7 @@ function renderRamp(rows) {
   const t = document.createElement("table"), h = t.createTHead().insertRow();
   ["Consigna (V)", "Tensión (V)", "Corriente (A)", "Modo"].forEach(x => { const th = document.createElement("th"); th.textContent = x; h.append(th); });
   const b = t.createTBody();
-  rows.forEach(r => { const tr = b.insertRow(); [fmt(r.set, 2), fmt(r.v, 3), fmt(r.i, 4), r.cc ? "CC" : "CV"].forEach(x => tr.insertCell().textContent = x); });
+  rows.forEach(r => { const tr = b.insertRow(); [fmt(r.set, 2), fmt(r.v, 3) + (r.ok === false ? " *" : ""), fmt(r.i, 4), r.cc ? "CC" : "CV"].forEach(x => tr.insertCell().textContent = x); });
   $("rampTable").replaceChildren(t);
 }
 

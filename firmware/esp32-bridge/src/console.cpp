@@ -98,6 +98,8 @@ void handle(String line, Print &o) {
       for (int k = 0; k < m.badLen && k < (int)sizeof m.badBytes; k++) o.printf(" %02X", m.badBytes[k]);
       o.println();
     }
+  } else if (cmd == "mbpoke" && arg.length()) {
+    o.println(ctl::poke(arg.toFloat()));
   } else if (cmd == "mbscan") {
     o.println("scanning 4 speeds x IDs 0-31, about a minute...");
     const char *r = ctl::scan();

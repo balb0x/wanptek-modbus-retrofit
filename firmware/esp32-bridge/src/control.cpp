@@ -30,7 +30,7 @@ void gate(bool on) {
 }
 
 // ---------------- requests from other tasks ----------------
-enum class Op : uint8_t { None, Out, SetV, SetI, Arm, Disarm, Rearm, Apply, Scan };
+enum class Op : uint8_t { None, Out, SetV, SetI, Arm, Disarm, Rearm, Apply, Scan, Poke };
 struct Request {
   Op op;
   float val;
@@ -332,6 +332,17 @@ const char *doSet(bool volts, float value) {
   return nullptr;
 }
 
+// Diagnostics for a dropout: write the voltage setpoint without asking for the link first. If the supply's display
+// follows, the MS51 receives and runs the patch, so its TX (D, P1.6) is what fails; if not, look at S or the patch.
+const char *doPoke(float value) {
+  float lim = settings.vLimit > 0 && settings.vLimit < 30.0f ? settings.vLimit : 30.0f;
+  if (!(value >= 0) || value > lim + 1e-4f) return "out of range (0 .. V limit)";
+  const char *e = writeReg(1, (uint16_t)lroundf(value * 100));
+  static char msg[96];
+  snprintf(msg, sizeof msg, "frame sent (%s); check whether the supply now shows %.2f V", e ? e : "and answered", value);
+  return msg;
+}
+
 const char *doOutput(bool on) {
   if (!on) {
     const char *e = writeCoil(false);
@@ -431,6 +442,7 @@ void handleRequest() {
     case Op::Disarm: res = doDisarm(); break;
     case Op::Rearm: res = doRearm("request"); break;
     case Op::Scan: res = doScan(); break;
+    case Op::Poke: res = doPoke(rq.val); break;
     case Op::Apply:
       uartOpen();
       res = ina::setTrip(settings.tripA) ? nullptr : "INA226 did not accept the trip limit";
@@ -563,5 +575,6 @@ const char *disarm() { return request(Op::Disarm, 0); }
 const char *rearm() { return request(Op::Rearm, 0); }
 const char *applySettings() { return request(Op::Apply, 0); }
 const char *scan() { return request(Op::Scan, 0, 180000); }
+const char *poke(float v) { return request(Op::Poke, v); }
 
 }  // namespace ctl

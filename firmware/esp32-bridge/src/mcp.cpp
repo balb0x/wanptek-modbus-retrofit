@@ -199,7 +199,7 @@ const char TOOLS[] PROGMEM = R"JSON([
  "inputSchema":{"type":"object","properties":{},"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false,"openWorldHint":false}},
 {"name":"run_ramp","title":"Voltage ramp (I-V sweep)",
- "description":"With the output already ON, steps the voltage setpoint from start_v to stop_v in step_v increments, waits dwell_ms at each step and records the INA226 current/voltage and the supply's CV/CC mode. Returns one row per step (at most 60 steps, 30 s in total). Stops early if the bridge trips. By default the original voltage setpoint is restored at the end.",
+ "description":"With the output already ON, steps the voltage setpoint from start_v to stop_v in step_v increments, waits dwell_ms at each step (the first step also waits up to 5 s for the output to get there) and records the INA226 current/voltage and the supply's CV/CC mode. Returns one row per step (at most 60 steps, 30 s in total) with a `settled` flag: with no load the output falls slowly, so ramp upwards. Stops early if the bridge trips. By default the original voltage setpoint is restored at the end.",
  "inputSchema":{"type":"object","properties":{"start_v":{"type":"number","minimum":0},"stop_v":{"type":"number","minimum":0},"step_v":{"type":"number","exclusiveMinimum":0},"dwell_ms":{"type":"integer","minimum":100,"maximum":5000,"default":500},"restore":{"type":"boolean","default":true}},"required":["start_v","stop_v","step_v"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false,"openWorldHint":false}}
 ])JSON";
@@ -277,6 +277,15 @@ Result toolRearm() {
   return ok(api::statusJson(), "Trip cleared and cut-off closed; the output is OFF.");
 }
 
+// The supply drives the output up but not down: with no load the output capacitor discharges slowly, so a step
+// below the present voltage takes seconds to show at the terminals. A step counts as settled when the INA226
+// voltage is within 2 % (at least 0.1 V) of the setpoint, or the supply is in CC (a load holds it lower).
+bool settled(double v) {
+  ina::Reading r = ina::read();
+  ctl::Status s = ctl::status();
+  return s.s.cc || fabs(r.vbus - v) <= fmax(0.1, 0.02 * v);
+}
+
 Result toolRamp(Args &a) {
   double v0, v1, step, dwell = 500;
   bool restore = true;
@@ -298,19 +307,26 @@ Result toolRamp(Args &a) {
   String rows = "[";
   String table = "v_set   v_ina    i_ina   mode\n";
   const char *stop = nullptr;
-  int done = 0;
+  int done = 0, unsettled = 0;
   for (int k = 0; k < steps; k++) {
     double v = v0 + dir * step * k;
     if (const char *e = ctl::setVoltage(v)) { stop = e; break; }
+    if (k == 0) {  // the first step may be far below the present voltage: wait for it (up to 5 s)
+      uint32_t t0 = millis();
+      while (!settled(v) && millis() - t0 < 5000 && ctl::status().arm != ctl::Arm::Tripped) delay(100);
+    }
     delay((uint32_t)dwell);
+    bool ok = settled(v);
     ctl::Status s = ctl::status();
     ina::Reading r = ina::read();
     if (s.arm == ctl::Arm::Tripped) { stop = "the bridge tripped"; break; }
     char row[140];
-    snprintf(row, sizeof row, "%s{\"v_set\":%.2f,\"v_ina\":%.3f,\"i_ina\":%.4f,\"v_supply\":%.2f,\"i_supply\":%.3f,\"cc\":%s}",
-             k ? "," : "", v, r.vbus, r.current, s.s.v, s.s.i, s.s.cc ? "true" : "false");
+    snprintf(row, sizeof row, "%s{\"v_set\":%.2f,\"v_ina\":%.3f,\"i_ina\":%.4f,\"v_supply\":%.2f,\"i_supply\":%.3f,\"cc\":%s,\"settled\":%s}",
+             k ? "," : "", v, r.vbus, r.current, s.s.v, s.s.i, s.s.cc ? "true" : "false", ok ? "true" : "false");
+    if (!ok) unsettled++;
     rows += row;
-    snprintf(row, sizeof row, "%5.2f  %6.3f  %7.4f   %s\n", v, r.vbus, r.current, s.s.cc ? "CC" : "CV");
+    snprintf(row, sizeof row, "%5.2f  %6.3f  %7.4f   %s%s\n", v, r.vbus, r.current, s.s.cc ? "CC" : "CV",
+             ok ? "" : "  (not settled)");
     table += row;
     done++;
   }
@@ -321,6 +337,9 @@ Result toolRamp(Args &a) {
                 (restore ? String(original, 2) : String("null")) + "}";
   String head = stop ? String("Ramp stopped after ") + done + " of " + steps + " steps: " + stop + "\n"
                      : String("Ramp completed, ") + steps + " steps.\n";
+  if (unsettled)
+    head += String(unsettled) + " step(s) had not settled: the output only falls as fast as the load discharges it "
+            "(with no load, stepping down is slow). Ramp upwards or use a longer dwell.\n";
   return {stop != nullptr, head + table, data};
 }
 

@@ -639,3 +639,13 @@ the link came back ~2 s after `mbscan` (frames at 2400–19200 bps, IDs 0–31, 
 the same speed had not helped. Cause still unknown (a logic analyser on S/D during a dropout would settle it).
 Firmware now repeats that sequence automatically when the link has been down > 10 s (every 30 s) and logs whether
 it came back after it ("after N recovery attempt(s)").
+Second follow-up: after another mains power cycle the link came up only at 20 s, with no recovery attempt yet, so
+the scan was probably a coincidence. The panel worked normally during the dropout (MS51 main loop alive). Heavy
+Wi-Fi/HTTP load (web page polling for 60 s) caused 0 Modbus errors in 287 requests. New console command
+`mbpoke <V>` writes the voltage setpoint without checking the link: during a dropout, if the display follows, the
+MS51 receives and runs the patch and its TX path (D, P1.6) is what fails; if not, it is S or the patch's receive.
+
+MCP tested end to end (2026-12-09, no load): output_on/measure/run_ramp/output_off OK, INA226 11.97 V vs supply
+12.00 V. With no load the supply cannot pull the output down (only the output capacitor's own discharge): a ramp
+starting at 2 V from 12 V read 9.6 V and 7.0 V on its first steps. Ramps (MCP and web) now wait up to 5 s for the
+first step and flag steps whose voltage is not within 2 % / 0.1 V of the setpoint (or in CC) as not settled.

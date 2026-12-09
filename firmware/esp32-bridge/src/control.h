@@ -57,6 +57,7 @@ const char *arm();
 const char *disarm();
 const char *rearm();
 const char *applySettings();  // Modbus speed/ID, trip current (after changing `settings`)
+const char *poke(float v);    // diagnostics: blind V setpoint write (works without link); returns a message
 const char *scan();           // diagnostics: tries every speed and ID 0-31 (~1 min); lists who answered
 
 }  // namespace ctl
