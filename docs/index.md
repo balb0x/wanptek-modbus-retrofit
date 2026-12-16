@@ -13,7 +13,7 @@ description: I bought this supply for its hidden serial port, and the port turne
 
 <figure>
 <img src="assets/img/demo-ramp.gif" alt="Claude Code, the web page and the supply during a voltage ramp on an LED head" width="800">
-<figcaption>Claude Code sweeps a 16-LED head from 2.2 V to 3.2 V through the bridge's MCP server, the web page charts it live, and the supply switches from CV to CC at the 0.3 A limit (1.25&times; speed).</figcaption>
+<figcaption>Claude Code sweeps a 16-LED head from 2.2 V to 3.2 V through the bridge's MCP server, the web page charts it live, and the supply switches from CV to CC at the 0.3 A limit (1.25&times; speed). <a href="https://youtu.be/Oat-NLdK0ds">Full demo on YouTube</a>.</figcaption>
 </figure>
 
 * TOC
@@ -322,6 +322,10 @@ claude mcp add --transport http wanptek http://wanptek.local:8080/mcp --header "
 ```
 
 The tools are simple: read the status, the limits and the event log, take a fast measurement with the INA226, set voltage and current, switch the output on and off, rearm after a trip, and run a voltage ramp.
+
+Here it is on the LED head of a V16 road beacon: the status, a sweep from 2.2 V until the supply hits its current limit, a measurement and a change of the limit, all asked in plain English.
+
+<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/Oat-NLdK0ds" title="Claude Code controlling a bench power supply over MCP" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
 
 I don't want an AI's good manners to be the only thing between it and 30 V at 10 A, so the safety rules live in the firmware. The limits can't be changed over MCP. Anything above them is refused. Turning the output on, changing setpoints and running ramps are marked as destructive, so the client asks first. An output switched on over MCP turns itself off if the client goes quiet for a while (5 minutes by default). And the hardware trip doesn't care what the software does.
 
