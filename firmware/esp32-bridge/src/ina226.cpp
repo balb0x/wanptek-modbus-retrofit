@@ -156,6 +156,20 @@ bool setTrip(float amps) {
   return write16(0x07, (uint16_t)lsb) && write16(0x06, 0x8001);
 }
 
+int filterCode(float ms) {
+  int best = 0;
+  for (int k = 1; k < FILTER_N; k++)
+    if (fabsf(FILTER_MS[k] - ms) < fabsf(FILTER_MS[best] - ms)) best = k;
+  return best;
+}
+
+bool setFilter(int code) {
+  if (code < 0 || code >= FILTER_N) return false;
+  Bus b;
+  // AVG = 1, VBUSCT = 140 us, VSHCT = filter, continuous shunt + bus
+  return write16(0x00, 0x4000 | (code << 3) | 0x7);
+}
+
 bool alertActive() { return !digitalRead(pins::ALERT); }
 
 bool clearLatch() {

@@ -23,7 +23,7 @@ String serialLine, netLine;
 void help(Print &o) {
   o.println(
       "supply:  st | on | off | v <V> | i <A> | mon [n] | log | mbstat [reset] | poll <ms>\n"
-      "cut-off: arm | disarm | rearm | trip <A>|off\n"
+      "cut-off: arm | disarm | rearm | trip <A>|off | tripfilter <ms> (0.14 .. 8.2)\n"
       "limits:  limit v <V>|off | limit i <A>|off | autoarm 0|1 | modbus <baud> <id>\n"
       "Wi-Fi:   wifi [on|off] | wscan | ssid <name> | pass <password> | otapass <pw> | apitoken <token> | reboot | bye");
 }
@@ -43,7 +43,9 @@ void printStatus(Print &o) {
              (unsigned long)s.errors);
   o.printf("bridge:  %s  gate %d  ALERT %s | INA %.3f V  %.3f A (peak %.3f A)%s\n", ctl::armName(st.arm), st.gate,
            st.alert ? "LOW" : "ok", r.vbus, r.current, r.peak, r.ok ? "" : "  INA226 NOT READING");
-  String trip = settings.tripA > 0 ? String(settings.tripA, 2) + " A" : "off";
+  String trip = settings.tripA > 0
+                    ? String(settings.tripA, 2) + " A, filter " + String(ina::FILTER_MS[settings.tripFilter], 2) + " ms"
+                    : "off";
   String vl = settings.vLimit > 0 ? String(settings.vLimit, 2) + " V" : "supply max";
   String il = settings.iLimit > 0 ? String(settings.iLimit, 3) + " A" : "supply max";
   o.printf("limits:  trip %s | V %s | I %s | autoarm %d | Modbus %ld bps ID %d, %lu errors", trip.c_str(), vl.c_str(),
@@ -118,6 +120,13 @@ void handle(String line, Print &o) {
     settingsSave();
     report(o, ctl::applySettings());
     ev("trip limit set to %s", a > 0 ? (String(a, 2) + " A").c_str() : "off");
+  } else if (cmd == "tripfilter" && arg.length()) {
+    float ms = arg.toFloat();
+    if (ms <= 0 || ms > 10) { o.println("use: tripfilter <ms>, 0.14 .. 8.2"); return; }
+    settings.tripFilter = ina::filterCode(ms);
+    settingsSave();
+    report(o, ctl::applySettings());
+    ev("trip filter set to %.2f ms", ina::FILTER_MS[settings.tripFilter]);
   } else if (cmd == "limit") {
     int sp2 = arg.indexOf(' ');
     String which = sp2 < 0 ? arg : arg.substring(0, sp2);

@@ -225,7 +225,8 @@ void checkTrip() {
   if (t.current >= settings.tripA * 0.8f)
     ev("TRIP: %.2f A peak (limit %.2f A), cut-off open", t.current, settings.tripA);
   else
-    ev("TRIP: spike shorter than the 1 ms sampling (limit %.2f A), cut-off open", settings.tripA);
+    ev("TRIP: spike shorter than the 1 ms sampling (limit %.2f A, filter %.2f ms), cut-off open", settings.tripA,
+       ina::FILTER_MS[settings.tripFilter]);
   if (linkUp() && snap().on) {
     const char *e = writeCoil(false);
     ev(e ? "could not switch the supply output off: %s" : "supply output switched off%s", e ? e : "");
@@ -445,7 +446,9 @@ void handleRequest() {
     case Op::Poke: res = doPoke(rq.val); break;
     case Op::Apply:
       uartOpen();
-      res = ina::setTrip(settings.tripA) ? nullptr : "INA226 did not accept the trip limit";
+      res = ina::setFilter(settings.tripFilter) && ina::setTrip(settings.tripA)
+                ? nullptr
+                : "INA226 did not accept the trip settings";
       break;
     default: break;
   }
@@ -539,7 +542,8 @@ void begin() {
   pinMode(pins::MS_RST, INPUT);   // never drive the MS51 reset
   callerLock = xSemaphoreCreateMutex();
   doneSem = xSemaphoreCreateBinary();
-  if (!ina::setTrip(settings.tripA)) ev("INA226 did not accept the trip limit");
+  if (!ina::setFilter(settings.tripFilter) || !ina::setTrip(settings.tripA))
+    ev("INA226 did not accept the trip settings");
   xTaskCreatePinnedToCore(task, "ctl", 6144, nullptr, 2, &task_, 1);
 }
 

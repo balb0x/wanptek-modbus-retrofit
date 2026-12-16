@@ -12,6 +12,7 @@ void settingsLoad() {
   settings.vLimit = p.getFloat("vlim", settings.vLimit);
   settings.iLimit = p.getFloat("ilim", settings.iLimit);
   settings.tripA = p.getFloat("trip", settings.tripA);
+  settings.tripFilter = constrain(p.getInt("tripflt", settings.tripFilter), 0, 7);
   settings.autoArm = p.getBool("autoarm", settings.autoArm);
   p.end();
 }
@@ -24,6 +25,7 @@ void settingsSave() {
   p.putFloat("vlim", settings.vLimit);
   p.putFloat("ilim", settings.iLimit);
   p.putFloat("trip", settings.tripA);
+  p.putInt("tripflt", settings.tripFilter);
   p.putBool("autoarm", settings.autoArm);
   p.end();
 }

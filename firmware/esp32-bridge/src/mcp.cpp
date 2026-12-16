@@ -171,7 +171,7 @@ const char TOOLS[] PROGMEM = R"JSON([
  "inputSchema":{"type":"object","properties":{},"additionalProperties":false},
  "annotations":{"readOnlyHint":true,"openWorldHint":false}},
 {"name":"get_limits","title":"Safety limits",
- "description":"Safety limits set on the bridge: hardware over-current trip (A, 0 = off), maximum voltage and current setpoints accepted (0 = supply maximum). They can only be changed locally, not through this server.",
+ "description":"Safety limits set on the bridge: hardware over-current trip (A, 0 = off) and its filter time (tripms: spikes much shorter than this are averaged out), maximum voltage and current setpoints accepted (0 = supply maximum). They can only be changed locally, not through this server.",
  "inputSchema":{"type":"object","properties":{},"additionalProperties":false},
  "annotations":{"readOnlyHint":true,"openWorldHint":false}},
 {"name":"get_events","title":"Event log",

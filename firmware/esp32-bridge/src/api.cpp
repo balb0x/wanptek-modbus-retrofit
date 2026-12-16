@@ -180,21 +180,27 @@ void hLimitsGet() { sendJson(200, limits()); }
 
 void hLimitsPost() {
   if (!authorized()) return;
-  float trip, vl, il;
+  float trip, tripMs, vl, il;
   bool bad = false, autoArm;
   bool hT = numParam("trip", trip, bad), hV = numParam("vlimit", vl, bad), hI = numParam("ilimit", il, bad);
+  bool hF = numParam("tripms", tripMs, bad);
   bool hA = boolParam("autoarm", autoArm, bad);
-  if (bad || !(hT || hV || hI || hA)) { sendError(400, "expected trip, vlimit, ilimit and/or autoarm"); return; }
+  if (bad || !(hT || hF || hV || hI || hA)) {
+    sendError(400, "expected trip, tripms, vlimit, ilimit and/or autoarm");
+    return;
+  }
   if (hT && (trip < 0 || (trip > 0 && trip < 0.1f) || trip > TRIP_MAX_A)) { sendError(400, "trip: 0 (off) or 0.1 .. 40 A"); return; }
+  if (hF && (tripMs <= 0 || tripMs > 10)) { sendError(400, "tripms: 0.14 .. 8.2 ms"); return; }
   if ((hV && vl < 0) || (hI && il < 0)) { sendError(400, "limits must be >= 0 (0 = supply maximum)"); return; }
   if (hT) settings.tripA = trip;
+  if (hF) settings.tripFilter = ina::filterCode(tripMs);
   if (hV) settings.vLimit = vl;
   if (hI) settings.iLimit = il;
   if (hA) settings.autoArm = autoArm;
   settingsSave();
-  ev("API: limits set to trip %.2f A, V %.2f, I %.3f (0 = off / supply max)", settings.tripA, settings.vLimit,
-     settings.iLimit);
-  if (hT) {
+  ev("API: limits set to trip %.2f A (filter %.2f ms), V %.2f, I %.3f (0 = off / supply max)", settings.tripA,
+     ina::FILTER_MS[settings.tripFilter], settings.vLimit, settings.iLimit);
+  if (hT || hF) {
     if (const char *e = ctl::applySettings()) { sendError(500, e); return; }
   }
   sendJson(200, limits());
@@ -221,9 +227,10 @@ String statusJson() {
 }
 
 String limits() {
-  char b[128];
-  snprintf(b, sizeof b, "{\"trip\":%.2f,\"vlimit\":%.2f,\"ilimit\":%.3f,\"autoarm\":%s}", settings.tripA,
-           settings.vLimit, settings.iLimit, settings.autoArm ? "true" : "false");
+  char b[160];
+  snprintf(b, sizeof b, "{\"trip\":%.2f,\"tripms\":%.3f,\"vlimit\":%.2f,\"ilimit\":%.3f,\"autoarm\":%s}",
+           settings.tripA, ina::FILTER_MS[settings.tripFilter], settings.vLimit, settings.iLimit,
+           settings.autoArm ? "true" : "false");
   return b;
 }
 

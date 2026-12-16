@@ -35,6 +35,13 @@ Reading read();
 TripInfo lastTrip();
 
 bool setTrip(float amps);    // 0 = disabled; applied immediately
+
+// Trip filter = shunt conversion time. The ADC integrates over it, so a spike much shorter than the
+// filter (an output capacitor dumping into a short) is averaged out instead of tripping.
+constexpr int FILTER_N = 8;
+constexpr float FILTER_MS[FILTER_N] = {0.14f, 0.204f, 0.332f, 0.588f, 1.1f, 2.116f, 4.156f, 8.244f};
+int filterCode(float ms);    // nearest code for a time in ms
+bool setFilter(int code);    // 0 = 0.14 ms (fastest) .. 7 = 8.2 ms
 bool alertActive();          // ALERT pin low (tripped, cut-off forced open)
 bool clearLatch();           // reads Mask/Enable: releases ALERT if the over-current is gone
 

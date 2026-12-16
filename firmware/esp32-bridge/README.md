@@ -38,6 +38,11 @@ sends it requests and waits for the answer, so two clients can never interleave 
 - **Trip:** the INA226 alert opens the cut-off **in hardware**, without the ESP32. The firmware then switches the
   supply output off and stays TRIPPED until a rearm (command, API, MCP, web page, or pressing OUTPUT on the
   front panel). The default trip is 10.5 A; the INA226 range allows up to 40 A.
+- The trip filter is the INA226 shunt conversion time, 0.14 ms (default, fastest) to 8.2 ms. The ADC
+  integrates over it, so a spike much shorter than the filter is averaged out. Shorting the output dumps the
+  supply's output capacitor through the shunt at well over 40 A for a few microseconds, whatever the
+  current setpoint: with 0.14 ms that trips any limit; a
+  filter of a millisecond or more spreads it below a limit of a few tens of amps.
 - **Limits:** optional maximum voltage and current. Requests above them are refused, and if someone turns the
   knob past them the setpoint is pulled back.
 - **OTA and reboot** are only accepted while the supply output is off.
@@ -109,7 +114,7 @@ python tools/bridge_console.py st "v 5" "i 1"   # run commands and exit
 | Group | Commands |
 |---|---|
 | Supply | `st` status · `on` / `off` · `v <V>` · `i <A>` · `mon [n]` live readings · `log` events · `mbstat [reset]` link statistics · `poll <ms>` |
-| Cut-off | `arm` · `disarm` · `rearm` · `trip <A>` / `trip off` |
+| Cut-off | `arm` · `disarm` · `rearm` · `trip <A>` / `trip off` · `tripfilter <ms>` |
 | Limits | `limit v <V>` / `limit v off` · `limit i <A>` / `limit i off` · `autoarm 0/1` · `modbus <baud> <id>` |
 | Wi-Fi | `wifi [on/off]` · `wscan` · `ssid` · `pass` · `otapass` · `apitoken` · `reboot` · `bye` |
 
@@ -126,7 +131,7 @@ Reading is open on the local network. Anything that changes the supply or the br
 | POST | `/api/output` | `{"on": true}` |
 | POST | `/api/set` | `{"v": 5.0, "i": 1.0}` (either or both) |
 | POST | `/api/arm`, `/api/disarm`, `/api/rearm` | |
-| GET / POST | `/api/limits` | `{"trip": 3, "vlimit": 12, "ilimit": 2}` (0 = off / supply maximum) |
+| GET / POST | `/api/limits` | `{"trip": 3, "tripms": 1.1, "vlimit": 12, "ilimit": 2}` (0 = off / supply maximum; `tripms` 0.14 .. 8.2) |
 
 Errors come back as `{"error": "..."}` with 400 (bad request or out of range), 401 (token), 409 (tripped or
 refused) or 503 (no link with the supply).

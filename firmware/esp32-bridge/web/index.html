@@ -46,7 +46,7 @@ h2 { font-size: .95rem; margin: 0 0 10px; font-weight: 600; }
 .cols { grid-template-columns: 1fr; }
 @media (min-width: 900px) { .cols { grid-template-columns: 320px 1fr; } }
 label.f { display: flex; flex-direction: column; gap: 3px; font-size: .85rem; color: var(--text-secondary); }
-input[type=number], input[type=text], input[type=password] {
+input[type=number], input[type=text], input[type=password], select {
   background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border);
   border-radius: 6px; padding: 7px 8px; font: inherit; width: 100%; font-variant-numeric: tabular-nums; }
 button { font: inherit; border-radius: 6px; padding: 7px 12px; cursor: pointer;
@@ -154,6 +154,13 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: .9re
       <h2>Límites de seguridad</h2>
       <div class="two">
         <label class="f">Disparo (A, 0 = off)<input id="lTrip" type="number" min="0" step="0.1"></label>
+        <label class="f" title="Los picos mucho más cortos que este tiempo (p. ej. el condensador de salida descargándose en un corto) se promedian en vez de disparar">Filtro del disparo
+          <select id="lTripMs">
+            <option value="0.14">0,14 ms (más rápido)</option><option value="0.204">0,2 ms</option>
+            <option value="0.332">0,33 ms</option><option value="0.588">0,59 ms</option>
+            <option value="1.1">1,1 ms</option><option value="2.116">2,1 ms</option>
+            <option value="4.156">4,2 ms</option><option value="8.244">8,2 ms</option>
+          </select></label>
         <label class="f">Tensión máx. (V, 0 = fuente)<input id="lV" type="number" min="0" step="0.1"></label>
         <label class="f">Corriente máx. (A, 0 = fuente)<input id="lI" type="number" min="0" step="0.01"></label>
         <label class="f" style="justify-content:flex-end"><span><input id="lAuto" type="checkbox"> Armar al arrancar</span></label>
@@ -329,7 +336,12 @@ function renderStatus() {
   if (p.link && document.activeElement !== $("inI") && !$("inI").dataset.dirty) $("inI").value = p.iset.toFixed(3);
   if (!limitsLoaded) {
     $("lTrip").value = s.trip; $("lV").value = s.vlimit; $("lI").value = s.ilimit; limitsLoaded = true;
-    api("GET", "/api/limits").then(l => { $("lAuto").checked = l.autoarm; }).catch(() => {});
+    api("GET", "/api/limits").then(l => {
+      $("lAuto").checked = l.autoarm;
+      const opts = [...$("lTripMs").options];
+      const near = opts.reduce((a, o) => Math.abs(o.value - l.tripms) < Math.abs(a.value - l.tripms) ? o : a, opts[0]);
+      $("lTripMs").value = near.value;
+    }).catch(() => {});
   }
   refreshButtons();
 }
@@ -356,7 +368,8 @@ $("outBtn").onclick = () => act("ctlMsg", async () => {
 });
 $("rearmBtn").onclick = () => act("ctlMsg", async () => { state = await api("POST", "/api/rearm"); renderStatus(); });
 $("limBtn").onclick = () => act("limMsg", async () => {
-  await api("POST", "/api/limits", { trip: parseFloat($("lTrip").value) || 0, vlimit: parseFloat($("lV").value) || 0,
+  await api("POST", "/api/limits", { trip: parseFloat($("lTrip").value) || 0, tripms: parseFloat($("lTripMs").value),
+    vlimit: parseFloat($("lV").value) || 0,
     ilimit: parseFloat($("lI").value) || 0, autoarm: $("lAuto").checked });
 });
 
