@@ -313,7 +313,7 @@ I'd been using Claude Code for the whole project, so at some point I wondered: w
 MCP (Model Context Protocol) is how you give an AI agent tools. The ESP32 runs its own MCP server over HTTP on the local network, so Claude Code connects straight to it with nothing to install on the PC:
 
 ```text
-claude mcp add --transport http wanptek http://wanptek.local/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http wanptek http://wanptek.local:8080/mcp --header "Authorization: Bearer <token>"
 ```
 
 The tools are simple: read the status, the limits and the event log, take a fast measurement with the INA226, set voltage and current, switch the output on and off, rearm after a trip, and run a voltage ramp.

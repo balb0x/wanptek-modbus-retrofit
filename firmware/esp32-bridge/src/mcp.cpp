@@ -11,10 +11,12 @@
 namespace mcp {
 namespace {
 
-WebServer *srv = nullptr;
-uint32_t lastRequest = 0;
-bool watching = false;     // output switched on through MCP: auto-off armed
-uint32_t autoOffMs = 0;
+// Requests may arrive on port 80 (main loop) and on MCP_PORT (own task), so handlers get their server as
+// an argument. This state is shared with loop(): plain 32-bit words, written before `watching` is set.
+volatile uint32_t lastRequest = 0;
+volatile bool watching = false;     // output switched on through MCP: auto-off armed
+volatile uint32_t autoOffMs = 0;
+WebServer mcpServer(MCP_PORT);
 
 constexpr const char *SERVER_VERSION = "0.3.0";
 constexpr const char *LATEST = "2025-06-18";
@@ -257,8 +259,8 @@ Result toolOn(Args &a) {
   a.num("auto_off_s", s);
   if (a.bad || s < 0 || s > 86400) return fail("auto_off_s must be 0 .. 86400");
   if (const char *e = ctl::setOutput(true)) return failWithStatus(e);
-  watching = s > 0;
   autoOffMs = (uint32_t)(s * 1000);
+  watching = s > 0;
   ev("MCP: output on%s", watching ? (String(", auto-off after ") + String((uint32_t)s) + " s idle").c_str() : "");
   String note = watching ? "Output ON. It will be switched off after " + String((uint32_t)s) +
                                " s without requests to this server."
@@ -361,13 +363,13 @@ Result callTool(const String &name, Args &a) {
 }
 
 // ---------------- JSON-RPC over HTTP ----------------
-void sendRpc(const String &id, const String &resultJson) {
-  srv->sendHeader("Cache-Control", "no-store");
-  srv->send(200, "application/json", "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + resultJson + "}");
+void sendRpc(WebServer &srv, const String &id, const String &resultJson) {
+  srv.sendHeader("Cache-Control", "no-store");
+  srv.send(200, "application/json", "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + resultJson + "}");
 }
 
-void sendRpcError(int http, const String &id, int code, const String &msg) {
-  srv->send(http, "application/json",
+void sendRpcError(WebServer &srv, int http, const String &id, int code, const String &msg) {
+  srv.send(http, "application/json",
             "{\"jsonrpc\":\"2.0\",\"id\":" + (id.length() ? id : String("null")) + ",\"error\":{\"code\":" +
                 String(code) + ",\"message\":" + js::esc(msg) + "}}");
 }
@@ -377,28 +379,28 @@ bool originOk(const String &origin) {
   return origin.indexOf("://wanptek.local") >= 0 || origin.indexOf("://" + WiFi.localIP().toString()) >= 0;
 }
 
-void hPost() {
-  String origin = srv->header("Origin");
-  if (origin.length() && !originOk(origin)) { srv->send(403, "application/json", "{\"error\":\"origin not allowed\"}"); return; }
-  if (!api::tokenOk(srv->header("Authorization"))) {
-    ev("MCP: request without a valid token from %s", srv->client().remoteIP().toString().c_str());
-    srv->sendHeader("WWW-Authenticate", "Bearer");
-    srv->send(401, "application/json", "{\"error\":\"missing or wrong token\"}");
+void hPost(WebServer &srv) {
+  String origin = srv.header("Origin");
+  if (origin.length() && !originOk(origin)) { srv.send(403, "application/json", "{\"error\":\"origin not allowed\"}"); return; }
+  if (!api::tokenOk(srv.header("Authorization"))) {
+    ev("MCP: request without a valid token from %s", srv.client().remoteIP().toString().c_str());
+    srv.sendHeader("WWW-Authenticate", "Bearer");
+    srv.send(401, "application/json", "{\"error\":\"missing or wrong token\"}");
     return;
   }
   lastRequest = millis();
-  const String &body = srv->arg("plain");
+  const String &body = srv.arg("plain");
   int i = js::ws(body, 0);
-  if (i >= (int)body.length() || body[i] != '{') { sendRpcError(400, "", -32700, "expected one JSON-RPC object"); return; }
+  if (i >= (int)body.length() || body[i] != '{') { sendRpcError(srv, 400, "", -32700, "expected one JSON-RPC object"); return; }
   String id, methodRaw;
   bool hasId = js::get(body, "id", id);
   if (!js::get(body, "method", methodRaw)) {
-    if (hasId) { srv->send(202); return; }  // a response from the client: nothing to do
-    sendRpcError(400, "", -32600, "invalid request");
+    if (hasId) { srv.send(202); return; }  // a response from the client: nothing to do
+    sendRpcError(srv, 400, "", -32600, "invalid request");
     return;
   }
   String method = js::unquote(methodRaw);
-  if (!hasId) { srv->send(202); return; }  // notification (notifications/initialized, cancelled...)
+  if (!hasId) { srv.send(202); return; }  // notification (notifications/initialized, cancelled...)
 
   if (method == "initialize") {
     String ver = LATEST, raw;
@@ -407,7 +409,7 @@ void hPost() {
       for (const char *k : KNOWN)
         if (asked == k) ver = asked;
     }
-    sendRpc(id, "{\"protocolVersion\":\"" + ver +
+    sendRpc(srv, id, "{\"protocolVersion\":\"" + ver +
                     "\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"wanptek-aps3010\","
                     "\"title\":\"Wanptek APS3010 lab supply\",\"version\":\"" + SERVER_VERSION +
                     "\"},\"instructions\":" +
@@ -418,34 +420,59 @@ void hPost() {
                             "auto_off_s seconds without requests.") +
                     "}");
   } else if (method == "ping") {
-    sendRpc(id, "{}");
+    sendRpc(srv, id, "{}");
   } else if (method == "tools/list") {
-    sendRpc(id, String("{\"tools\":") + FPSTR(TOOLS) + "}");
+    sendRpc(srv, id, String("{\"tools\":") + FPSTR(TOOLS) + "}");
   } else if (method == "tools/call") {
     String nameRaw;
-    if (!js::get(body, "params.name", nameRaw)) { sendRpcError(200, id, -32602, "missing params.name"); return; }
+    if (!js::get(body, "params.name", nameRaw)) { sendRpcError(srv, 200, id, -32602, "missing params.name"); return; }
     String name = js::unquote(nameRaw);
     Args a{body};
     Result r = callTool(name, a);
-    if (r.error && r.data == "unknown") { sendRpcError(200, id, -32602, "unknown tool: " + name); return; }
+    if (r.error && r.data == "unknown") { sendRpcError(srv, 200, id, -32602, "unknown tool: " + name); return; }
     String res = "{\"content\":[{\"type\":\"text\",\"text\":" + js::esc(r.text) + "}]";
     if (!r.error && r.data.length() && r.data[0] == '{') res += ",\"structuredContent\":" + r.data;
     res += String(",\"isError\":") + (r.error ? "true" : "false") + "}";
-    sendRpc(id, res);
+    sendRpc(srv, id, res);
   } else {
-    sendRpcError(200, id, -32601, "method not found: " + method);
+    sendRpcError(srv, 200, id, -32601, "method not found: " + method);
   }
 }
 
 }  // namespace
 
 void routes(WebServer &server) {
-  srv = &server;
-  server.on("/mcp", HTTP_POST, hPost);
+  WebServer *s = &server;
+  server.on("/mcp", HTTP_POST, [s] { hPost(*s); });
   // No server-initiated stream and no sessions: GET and DELETE are not offered
-  server.on("/mcp", HTTP_GET, [] { srv->send(405, "application/json", "{\"error\":\"use POST\"}"); });
-  server.on("/mcp", HTTP_DELETE, [] { srv->send(405, "application/json", "{\"error\":\"stateless server\"}"); });
+  server.on("/mcp", HTTP_GET, [s] { s->send(405, "application/json", "{\"error\":\"use POST\"}"); });
+  server.on("/mcp", HTTP_DELETE, [s] { s->send(405, "application/json", "{\"error\":\"stateless server\"}"); });
 }
+
+namespace {
+// Own server and task: a long tool call (measure, run_ramp) no longer holds up the web page on port 80
+void serverTask(void *) {
+  bool started = false;
+  for (;;) {
+    if (!started && WiFi.status() == WL_CONNECTED) {
+      static const char *hdrs[] = {"Authorization", "Origin"};
+      mcpServer.collectHeaders(hdrs, 2);
+      routes(mcpServer);
+      mcpServer.begin();
+      started = true;
+      ev("MCP server on port %d", MCP_PORT);
+    }
+    if (started) {
+      mcpServer.handleClient();
+      vTaskDelay(1);  // handleClient only yields while a client is connected: let lower priorities run
+    } else {
+      vTaskDelay(pdMS_TO_TICKS(200));
+    }
+  }
+}
+}  // namespace
+
+void begin() { xTaskCreatePinnedToCore(serverTask, "mcp", 8192, nullptr, 1, nullptr, 1); }
 
 void loop() {
   if (!watching) return;

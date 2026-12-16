@@ -6,7 +6,7 @@ is the Modbus master of the patched MS51 through the `V S G D R` header, reads t
 
 - a **web page** at `http://wanptek.local/` with live charts, controls, ramps and recorded sessions;
 - an **HTTP/JSON API** for scripts;
-- an **MCP server** at `http://wanptek.local/mcp`, so Claude Code (or any MCP client) can drive the supply;
+- an **MCP server** at `http://wanptek.local:8080/mcp`, so Claude Code (or any MCP client) can drive the supply;
 - a **text console** over USB and over the network (TCP port 23);
 - **OTA updates** over Wi-Fi.
 
@@ -146,13 +146,17 @@ python tools/bridge_api.py on
 
 ## MCP server
 
-`POST /mcp`, MCP Streamable HTTP, stateless, plain JSON responses, same Bearer token as the API. Requests
-from a browser page on another origin are refused (protection against DNS rebinding).
+`POST /mcp` on port **8080**, MCP Streamable HTTP, stateless, plain JSON responses, same Bearer token as the
+API. Requests from a browser page on another origin are refused (protection against DNS rebinding).
+
+Port 8080 is served by its own task, so a long tool call (`measure`, `run_ramp`) does not stall the web page
+and its charts. `/mcp` is still answered on port 80 for older configurations, but there it holds up the web
+page while a tool runs.
 
 Adding it to Claude Code:
 
 ```sh
-claude mcp add --transport http wanptek http://wanptek.local/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http wanptek http://wanptek.local:8080/mcp --header "Authorization: Bearer <token>"
 ```
 
 | Tool | What it does |

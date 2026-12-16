@@ -38,6 +38,7 @@ void setup() {
   ina::start();
   ctl::begin();
   net::begin();
+  mcp::begin();
   ev("boot");
 }
 
