@@ -17,7 +17,8 @@
 
 I bought a **Wanptek APS3010** (30 V / 10 A) bench power supply because it was said to have a hidden serial port for PC control. The port turned out to be dead: the firmware never enables it. This repo is how I unlocked it, by reverse engineering the firmware and patching a Modbus-RTU slave into it. It most likely works on WPS3010 units with the same 5-pin `V S G D R` port too (not tested yet). After that came a custom internal board (Wi-Fi, web UI, fast measurement, hardware cut-off) that also runs an MCP server, so Claude Code can drive the supply directly.
 
-<p align="center"><img src="docs/assets/img/supply-finished.jpg" alt="The APS3010 with the Wi-Fi bridge inside" width="420"></p>
+<p align="center"><img src="docs/assets/img/demo-ramp.gif" alt="Claude Code, the web page and the supply during a voltage ramp on an LED head" width="800"><br>
+<sub>Claude Code sweeps a 16-LED head from 2.2 V to 3.2 V through the bridge's MCP server, the web page charts it live, and the supply switches from CV to CC at the 0.3 A limit (1.25&times; speed).</sub></p>
 
 **Full write-up:** see the project page (GitHub Pages, built from [`docs/`](docs/index.md)).
 

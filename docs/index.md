@@ -11,7 +11,10 @@ description: I bought this supply for its hidden serial port, and the port turne
 
 <p class="subtitle">I bought this bench supply because it was supposed to have a hidden serial port. It does, but the firmware never turns it on. So I pulled the firmware out and had a look.</p>
 
-<img src="assets/img/supply-finished.jpg" alt="The APS3010 on the shelf, with the Wi-Fi board inside" width="460">
+<figure>
+<img src="assets/img/demo-ramp.gif" alt="Claude Code, the web page and the supply during a voltage ramp on an LED head" width="800">
+<figcaption>Claude Code sweeps a 16-LED head from 2.2 V to 3.2 V through the bridge's MCP server, the web page charts it live, and the supply switches from CV to CC at the 0.3 A limit (1.25&times; speed).</figcaption>
+</figure>
 
 * TOC
 {:toc}
@@ -278,6 +281,8 @@ Installing it was simple. I soldered pins onto the `V S G D R` header of the dis
 Power comes from the 12 V rail that feeds the front USB charger, and the output goes through the board's cut-off on the negative side. Here it is in place:
 
 <img src="assets/img/bridge-installed.jpg" alt="The bridge board installed behind the front panel of the supply" width="560">
+
+<img src="assets/img/supply-finished.jpg" alt="The APS3010 on the shelf, with the Wi-Fi board inside" width="460">
 
 ## The firmware on the board
 
